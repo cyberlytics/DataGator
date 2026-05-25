@@ -5,7 +5,7 @@ FROM python:3.14-slim
 WORKDIR /code
 
 # (3)
-RUN pip install --no-cache-dir "fastapi[standard]"
+RUN pip install --no-cache-dir "fastapi[standard]" "httpx"
 
 # (4)
 COPY ./main.py /code/main.py
