@@ -1,3 +1,8 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
+
+.row {
+  display: grid;
+  grid-template-columns: 2fr 3fr 2fr; 
+}
