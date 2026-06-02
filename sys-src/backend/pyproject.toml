@@ -16,7 +16,7 @@ dev = [
 ]
 
 [tool.uv.workspace]
-members = ["moduls/*"]
+members = ["modules/*"]
 
 [tool.ruff]
 line-length = 88
