@@ -38,15 +38,14 @@ class LLMHandler:
             )
         except Exception as e:
             logger.error(f"Error generating response: {e}")
+            return ""
 
         if stream == True:
-            response = self._stream_response(response)
-            for chunk in response:
-                print(chunk, end='', flush=True)
+            return self._stream_response()
 
         else:
             response = response['message']['content']
-            print(response)
+            return response
     
     def _stream_response(self, response:str) -> Generator[str]:
         """
@@ -60,8 +59,4 @@ class LLMHandler:
         """
         for chunk in response:
             yield chunk['message']['content']
-        
-if __name__ == "__main__":
-    llm_handler = LLMHandler()
-    llm_handler.generate_response("Hi!", stream=False)
     

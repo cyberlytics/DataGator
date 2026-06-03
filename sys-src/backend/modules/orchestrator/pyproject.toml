@@ -2,7 +2,10 @@
 name = "orchestrator"
 version = "0.1.0"
 requires-python = ">=3.14"
-dependencies = ["sys-src", ]
+dependencies = [
+    "ollama>=0.6.2",
+    "sys-src",
+]
 
 [tool.uv.sources]
 sys-src = {workspace = true}
