@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: postgres:16 #stable version
+    container_name: postgres_db
+    restart: unless-stopped # docker restarts automatically except when manuell stop
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./setup/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    environment:
+      POSTGRES_USER: myuser
+      POSTGRES_PASSWORD: datagator
+      POSTGRES_DB: mydb
+    ports:
+      - "5432:5432"
+
+volumes:
+  postgres_data:
