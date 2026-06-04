@@ -4,7 +4,7 @@ requires-python = ">=3.14"
 
 [manifest]
 members = [
-    "datavis-server",
+    "data-proc-server",
     "orchestrator",
     "sys-src",
 ]
@@ -58,9 +58,9 @@ wheels = [
 ]
 
 [[package]]
-name = "datavis-server"
+name = "data-proc-server"
 version = "0.1.0"
-source = { virtual = "modules/datavis_server" }
+source = { virtual = "modules/data_proc_server" }
 dependencies = [
     { name = "sys-src" },
 ]
