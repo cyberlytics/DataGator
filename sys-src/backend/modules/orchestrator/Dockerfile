@@ -2,16 +2,20 @@
 FROM python:3.14-slim
 
 # (2)
-WORKDIR /code
+COPY --from=ghcr.io/astral-sh/uv:0.6.6 /uv /uvx /bin/
 
 # (3)
-RUN pip install --no-cache-dir "fastapi[standard]" "httpx"
+ADD backend /app
+WORKDIR /app
 
 # (4)
-COPY ./main.py /code/main.py
+RUN rm -rf .venv && uv sync --package orchestrator
 
 # (5)
-EXPOSE 80
+WORKDIR /app/modules/orchestrator
 
 # (6)
-CMD ["fastapi", "run", "main.py", "--port", "80"]
+EXPOSE 80
+
+# (7)
+CMD ["uv", "run", "--", "python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
