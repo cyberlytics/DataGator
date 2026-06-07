@@ -8,7 +8,7 @@ app = mcp.sse_app()
 
 
 @mcp.tool()
-def query_database(query: str) -> str:
+def run_query(query: str) -> str:
     """
     Loads raw data from the SQL database using a query string.
 
