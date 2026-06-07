@@ -1,13 +1,17 @@
 import os
-from typing import Any, Dict, List
+from typing import Annotated, Any, Dict, List, TypedDict
 
-import httpx
+import uvicorn
 from fastapi import FastAPI, HTTPException
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.message import add_messages
+from llm_handler import LLMHandler
 from mcp import ClientSession
 from mcp.client.sse import sse_client
 from pydantic import BaseModel
 
 app = FastAPI()
+llm_service = LLMHandler()
 
 
 class IncomingMessage(BaseModel):
@@ -24,14 +28,20 @@ MCP_SERVER = {
     "sql-mcp": f"{SQL_MCP_BASE}/sse",
 }
 
-TARGET_URLS = {
-    "python-mcp": f"{DATA_PROC_BASE}/messages/",
-    "sql-mcp": f"{SQL_MCP_BASE}/messages/",
-}
+DYNAMIC_TOOL_REGISTRY: Dict[str, str] = {}
+
+
+class AgentState(TypedDict):
+    messages: Annotated[list, add_messages]
+
+
+# ------------------------- MCP Tools -------------------------
 
 
 async def fetch_tools() -> List[Dict[str, Any]]:
     tools = []
+    DYNAMIC_TOOL_REGISTRY.clear()
+
     for server_id, url in MCP_SERVER.items():
         try:
             async with sse_client(url) as (read_stream, write_stream):
@@ -39,11 +49,15 @@ async def fetch_tools() -> List[Dict[str, Any]]:
                     await session.initialize()
                     mcp_response = await session.list_tools()
                     for tool in mcp_response.tools:
+                        DYNAMIC_TOOL_REGISTRY[tool.name] = url
                         tools.append(
                             {
-                                "name": tool.name,
-                                "description": tool.description,
-                                "parameters": tool.inputSchema,
+                                "type": "function",
+                                "function": {
+                                    "name": tool.name,
+                                    "description": tool.description,
+                                    "parameters": tool.inputSchema,
+                                },
                             }
                         )
         except Exception as exc:
@@ -52,23 +66,136 @@ async def fetch_tools() -> List[Dict[str, Any]]:
     return tools
 
 
+async def execute_mcp_tool(tool_name: str, arguments: dict) -> str:
+    url = DYNAMIC_TOOL_REGISTRY.get(tool_name)
+    if not url:
+        return f"Error: No active server found for tool '{tool_name}'"
+
+    try:
+        async with sse_client(url) as (read_stream, write_stream):
+            async with ClientSession(read_stream, write_stream) as session:
+                await session.initialize()
+                mcp_result = await session.call_tool(tool_name, arguments=arguments)
+                text_response = "".join(
+                    [
+                        content.text
+                        for content in mcp_result.content
+                        if hasattr(content, "text")
+                    ]
+                )
+
+                return text_response
+
+    except Exception as e:
+        return f"Error executing tool '{tool_name}' via MCP: {str(e)}"
+
+
+# ------------------------- LangGraph -------------------------
+
+
+async def llm_node(state: AgentState):
+    raw_tools = await fetch_tools()
+    response = llm_service.generate_response(
+        messages=state["messages"], tools=raw_tools if raw_tools else None
+    )
+    return {"messages": [response]}
+
+
+async def tool_execution_node(state: AgentState):
+    last_message = state["messages"][-1]
+    tool_responses = []
+
+    tool_calls = []
+    if isinstance(last_message, dict):
+        tool_calls = last_message.get("tool_calls", []) or []
+    elif hasattr(last_message, "tool_calls"):
+        tool_calls = last_message.tool_calls or []
+
+    for tool_call in tool_calls:
+        if isinstance(tool_call, dict):
+            tool_name = tool_call["name"]
+            arguments = tool_call["args"]
+            tool_call_id = tool_call.get("id")
+        else:
+            tool_name = tool_call.name
+            arguments = tool_call.args
+            tool_call_id = tool_call.id
+
+        mcp_result = await execute_mcp_tool(tool_name, arguments)
+
+        tool_responses.append(
+            {
+                "role": "tool",
+                "name": tool_name,
+                "content": mcp_result,
+                "tool_call_id": tool_call_id,
+            }
+        )
+    return {"messages": tool_responses}
+
+
+# ------------------------- Graph creation -------------------------
+
+
+def route_decision(state: AgentState):
+    last_message = state["messages"][-1]
+    tool_calls = None
+    if isinstance(last_message, dict):
+        tool_calls = last_message.get("tool_calls")
+    elif hasattr(last_message, "tool_calls"):
+        tool_calls = last_message.tool_calls
+
+    if tool_calls:
+        return "execute_tools"
+
+    return END
+
+
+def build_graph():
+    workflow = StateGraph(AgentState)
+    workflow.add_node("llm", llm_node)
+    workflow.add_node("execute_tools", tool_execution_node)
+    workflow.add_edge(START, "llm")
+
+    workflow.add_conditional_edges(
+        "llm", route_decision, {"execute_tools": "execute_tools", END: END}
+    )
+
+    workflow.add_edge("execute_tools", "llm")
+    return workflow.compile()
+
+
+compiled_graph = build_graph()
+
+# ------------------------- FastAPI -------------------------
+
+
 @app.post("/route")
 async def route_message(message: IncomingMessage):
-    tools = await fetch_tools()
-    print("ERFOLGREICH GELADENE TOOLS:", tools)
+    initial_messages = [
+        {
+            "role": "system",
+            "content": "Use the tools provided to answer the user questions.",
+        },
+        {"role": "user", "content": message.text},
+    ]
 
-    target_url = TARGET_URLS.get(message.target)
+    try:
+        final_state = await compiled_graph.ainvoke({"messages": initial_messages})
+        last_message = final_state["messages"][-1]
 
-    if not target_url:
-        raise HTTPException(
-            status_code=404, detail=f"Destination '{message.target}' not found!"
-        )
+        if isinstance(last_message, dict):
+            response_text = last_message.get("content", "")
+        else:
+            response_text = getattr(last_message, "content", "")
 
-    async with httpx.AsyncClient() as client:
-        try:
-            response = await client.post(target_url, json=message.model_dump())
-            return response.json()
-        except httpx.ConnectError:
-            raise HTTPException(
-                status_code=502, detail=f"Destination '{message.target}' not reachable!"
-            )
+        return {"sender": "orchestrator", "text": response_text, "target": "user"}
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+
+# ------------------------- Main -------------------------
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="0.0.0.0", port=8000)
