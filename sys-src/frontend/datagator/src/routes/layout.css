@@ -2,7 +2,15 @@
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
 
-.row {
-  display: grid;
-  grid-template-columns: 2fr 3fr 2fr; 
+:root {
+  --navy: #1a3263;
+  --white_background: #e8e2db;
+  --light_blue: #547792;
+}
+
+/*Based on this color scheme: https://colorhunt.co/palette/1a3263547792fab95be8e2db*/
+body {
+  background-color: var(--navy);
+  padding: 1.5rem;
+  margin: 0;
 }
