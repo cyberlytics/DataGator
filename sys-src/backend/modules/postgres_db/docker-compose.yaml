@@ -1,3 +1,5 @@
+#Run with:
+#docker compose --env-file ../../.env up -d
 services:
   postgres:
     image: postgres:16 #stable version

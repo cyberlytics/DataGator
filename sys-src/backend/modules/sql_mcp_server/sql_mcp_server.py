@@ -2,6 +2,7 @@ import json
 import os
 
 import psycopg2
+import psycopg2.extras
 from dotenv import load_dotenv
 from loguru import logger
 from mcp.server.fastmcp import FastMCP
@@ -24,7 +25,7 @@ def get_connection():
         conn = psycopg2.connect(
             host=DB_HOST,
             port=DB_PORT,
-            dbname=DB_PASSWORD,
+            dbname=DB_NAME,
             user=DB_USER,
             password=DB_PASSWORD,
         )
@@ -35,8 +36,17 @@ def get_connection():
 
 @mcp.tool()
 def exec_query(sql: str) -> str:
+    """
+    Executes the given query in the database.
+
+    Args:
+        sql: the query in sql which should be executed in the database with correct table and row names
+
+    Returns:
+        str: json_dict which includes the query result row by row
+    """
     temp_conn = get_connection()
-    curs = temp_conn.cursor()
+    curs = temp_conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
     try:
         curs.execute(sql)
         result = curs.fetchmany(DB_MAX_ROWS)
