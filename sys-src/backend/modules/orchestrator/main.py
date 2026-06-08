@@ -5,7 +5,7 @@ import uvicorn
 from fastapi import FastAPI, HTTPException
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
-from llm_handler import LLMHandler
+from .llm_handler import LLMHandler
 from mcp import ClientSession
 from mcp.client.sse import sse_client
 from pydantic import BaseModel
@@ -15,6 +15,14 @@ llm_service = LLMHandler()
 
 
 class IncomingMessage(BaseModel):
+    """
+    Model representing an incoming message request.
+
+    Attributes:
+        sender (str): The sender of the message.
+        text (str): The text content of the message.
+        target (str): The requested target.
+    """
     sender: str
     text: str
     target: str
@@ -32,6 +40,12 @@ DYNAMIC_TOOL_REGISTRY: Dict[str, str] = {}
 
 
 class AgentState(TypedDict):
+    """
+    Represents the internal state of the LangGraph agent.
+
+    Attributes:
+        messages (Annotated[list, add_messages]): The accumulated list of chat messages.
+    """
     messages: Annotated[list, add_messages]
 
 
@@ -39,6 +53,12 @@ class AgentState(TypedDict):
 
 
 async def fetch_tools() -> List[Dict[str, Any]]:
+    """
+    Fetches tools from all MCP server.
+
+    Returns:
+        List[Dict[str, Any]]: A list of tools.
+    """
     tools = []
     DYNAMIC_TOOL_REGISTRY.clear()
 
@@ -67,6 +87,16 @@ async def fetch_tools() -> List[Dict[str, Any]]:
 
 
 async def execute_mcp_tool(tool_name: str, arguments: dict) -> str:
+    """
+    Executes a specific tool on the target MCP server.
+
+    Args:
+        tool_name (str): The name of the tool to execute.
+        arguments (dict): The arguments to pass to the tool.
+
+    Returns:
+        str: The text response from the executed tool.
+    """
     url = DYNAMIC_TOOL_REGISTRY.get(tool_name)
     if not url:
         return f"Error: No active server found for tool '{tool_name}'"
@@ -94,6 +124,17 @@ async def execute_mcp_tool(tool_name: str, arguments: dict) -> str:
 
 
 async def llm_node(state: AgentState):
+    """
+    LangGraph node that passes the current conversation state to the LLM.
+
+    Fetches available MCP tools and provides them to the LLM.
+
+    Args:
+        state (AgentState): The current state of the agent workflow.
+
+    Returns:
+        Dict[str, List[Any]]: Dictionary containing the LLM response message to update the state.
+    """
     raw_tools = await fetch_tools()
     response = llm_service.generate_response(
         messages=state["messages"], tools=raw_tools if raw_tools else None
@@ -102,6 +143,15 @@ async def llm_node(state: AgentState):
 
 
 async def tool_execution_node(state: AgentState):
+    """
+    LangGraph node that processes and executes requested tool calls from the last LLM response.
+
+    Args:
+        state (AgentState): The current state of the agent workflow.
+
+    Returns:
+        Dict[str, List[Dict[str, Any]]]: Dictionary containing the list of tool execution results.
+    """
     last_message = state["messages"][-1]
     tool_responses = []
 
@@ -138,6 +188,15 @@ async def tool_execution_node(state: AgentState):
 
 
 def route_decision(state: AgentState):
+    """
+    Determins the next step in the workflow graph.
+
+    Args:
+        state (AgentState): The current state of the agent workflow.
+
+    Returns:
+        str: 'execute_tools' if the LLM requested tool executions, otherwise 'END'.
+    """
     last_message = state["messages"][-1]
     tool_calls = None
     if isinstance(last_message, dict):
@@ -152,6 +211,12 @@ def route_decision(state: AgentState):
 
 
 def build_graph():
+    """
+    Builds the LangGraph state workflow.
+
+    Returns:
+        CompiledGraph: The executable compiled representation of the state graph.
+    """
     workflow = StateGraph(AgentState)
     workflow.add_node("llm", llm_node)
     workflow.add_node("execute_tools", tool_execution_node)
@@ -172,6 +237,18 @@ compiled_graph = build_graph()
 
 @app.post("/route")
 async def route_message(message: IncomingMessage):
+    """
+    API endpoint that receives user requests and processes them via the LangGraph agent.
+
+    Args:
+        message (IncomingMessage): The incoming user message.
+
+    Returns:
+        Dict[str, str]: The final orchestrated response targeted back to the user.
+
+    Raises:
+        HTTPException: If an error occurs during graph execution (500 status code).
+    """
     initial_messages = [
         {
             "role": "system",
