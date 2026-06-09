@@ -4,22 +4,28 @@
     <h2>Column 1</h2>
   </div>
   
-  <!-- Chat interface -->
+<!-- Chat interface -->
   <div class="flex flex-col bg-[var(--white_background)] rounded-[2rem] p-8">
     
     <div class="flex-grow">
     </div>
     
-    <div class="flex items-center border-4 border-[var(--light_blue)] rounded-[1.5rem] py-3 px-5 gap-4">
-      <button class="text-2xl text-[var(--navy)] cursor-pointer border-none bg-transparent p-0">
+    <div class="flex items-end border-4 border-[var(--light_blue)] rounded-[1.5rem] py-3 px-5 gap-4">
+      <button class="text-2xl text-[var(--navy)] cursor-pointer border-none bg-transparent p-0 mb-1">
       ☰
       </button>
 
-      <input 
-        type="text" 
+      <!-- Input text field recalculates size whenever text gets written (through oninput)-->
+      <textarea 
         placeholder="Write a message..." 
-        class="flex-grow border-none bg-transparent text-xl text-[var(--navy)] focus:ring-0 placeholder:text-[var(--light_blue)]/70"   
-      />
+        rows="1"
+        oninput={(e) => { 
+          const target = e.currentTarget; 
+          target.style.height = 'auto'; 
+          target.style.height = `${target.scrollHeight}px`; 
+        }}
+        class="flex-grow border-none bg-transparent text-xl text-[var(--navy)] focus:ring-0 placeholder:text-[var(--light_blue)]/70 resize-none max-h-32 overflow-y-auto outline-none py-1"
+      ></textarea>
       
       <button class="text-2xl text-[var(--navy)] cursor-pointer border-none bg-transparent p-0">
         ➤
