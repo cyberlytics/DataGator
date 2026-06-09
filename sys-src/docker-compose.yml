@@ -1,0 +1,30 @@
+services:
+  orchestrator:
+    container_name: orchestrator
+    build:
+      context: .
+      dockerfile: backend/modules/orchestrator/Dockerfile
+    environment:
+      DATA_PROC_URL: "http://data_proc_server:8001"
+      SQL_MCP_URL: "http://sql_server:8002"
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  data_proc_server:
+    container_name: data_proc_server
+    build:
+      context: .
+      dockerfile: backend/modules/data_proc_server/Dockerfile
+    ports:
+      - "8001:8001"
+    restart: unless-stopped
+
+  sql_server:
+    container_name: sql_server
+    build:
+      context: .
+      dockerfile: backend/modules/sql_server/Dockerfile
+    ports:
+      - "8002:8002"
+    restart: unless-stopped
