@@ -1,3 +1,4 @@
+import json
 import os
 from typing import Annotated, Any, Dict, List, TypedDict
 
@@ -271,6 +272,30 @@ async def route_message(message: IncomingMessage):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
+@app.post("/route_test")
+async def route_message_test(message: IncomingMessage) -> Dict[str, str]:
+    """
+    Test method, which returns the MCP tools.
+
+    Args:
+        message (IncomingMessage): The incoming user message.
+
+    Returns:
+        Dict[str, str]: A dictionary matching the standard router response format,
+                        containing all available tools as a JSON string.
+    """
+    try:
+        available_tools = await fetch_tools()
+        tools_json_string = json.dumps(available_tools, indent=2, ensure_ascii=False)
+        
+        return {
+            "sender": "orchestrator-test", 
+            "text": tools_json_string, 
+            "target": "user"
+        }
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Test Endpoint Error: {str(e)}")
 
 # ------------------------- Main -------------------------
 

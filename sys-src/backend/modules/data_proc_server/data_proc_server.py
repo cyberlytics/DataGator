@@ -2,8 +2,7 @@ import json
 
 import uvicorn
 from mcp.server.fastmcp import FastMCP
-from utils import ChartConfig, get_plotly_json
-
+from modules.data_proc_server.utils.charts import ChartConfig, get_plotly_json
 mcp = FastMCP("DataProcServer")
 app = mcp.sse_app()
 

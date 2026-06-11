@@ -5,17 +5,16 @@ FROM python:3.14-slim
 COPY --from=ghcr.io/astral-sh/uv:0.6.6 /uv /uvx /bin/
 
 # (3)
-ADD backend /app
 WORKDIR /app
 
 # (4)
-RUN rm -rf .venv && uv sync --package orchestrator
+ADD backend /app
 
 # (5)
-WORKDIR /app/modules/orchestrator
+RUN rm -rf .venv && uv sync --package orchestrator
 
 # (6)
-EXPOSE 80
+EXPOSE 8000
 
 # (7)
-CMD ["uv", "run", "--", "python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uv", "run", "--", "python", "-m", "uvicorn", "modules.orchestrator.main:app", "--host", "0.0.0.0", "--port", "8000"]
