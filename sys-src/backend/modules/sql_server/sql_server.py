@@ -28,4 +28,4 @@ def run_query(query: str) -> str:
 
 
 if __name__ == "__main__":
-    uvicorn.run(mcp.sse_app(), host="127.0.0.1", port=8002)
+    uvicorn.run(mcp.sse_app(), host="0.0.0.0", port=8002)
