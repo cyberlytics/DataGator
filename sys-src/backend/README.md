@@ -42,3 +42,9 @@ uv run ruff check . --fix
 
 # Code formatieren
 uv run ruff format .
+
+# Logger = Loguru 
+https://loguru.readthedocs.io/en/stable/overview.html
+In jede Datei einmal :
+"from logger import logger"
+Zum anpassen in logger_config.py

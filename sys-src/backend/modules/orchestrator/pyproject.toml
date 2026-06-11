@@ -1,0 +1,24 @@
+[project]
+name = "orchestrator"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = [
+    "ollama>=0.6.2",
+    "sys-src",
+    "fastapi>=0.104.0",
+    "uvicorn>=0.24.0",
+    "httpx>=0.25.0",
+    "mcp>=1.0.0",
+    "pydantic>=2.0.0",
+    "langgraph>=1.2.4",
+]
+
+[tool.uv.sources]
+sys-src = {workspace = true}
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+    "pytest>=9.0.3",
+    "pytest-asyncio>=1.4.0",
+]
