@@ -42,7 +42,12 @@
     <!-- Chat Display -->
     <div class="flex-grow">
       {#each chatmessages as msg}
-        <p><strong>{msg.sender}:</strong> {msg.text}</p>
+        <div class={msg.sender ==='user' ? 'flex justify-end' : 'flex justify-start'}>
+          <div class={msg.sender ==='user' ? 'rounded-2xl px-4 py-2 bg-(--navy) text-(--white_background)' : 'rounded-2xl px-4 py-2 bg-(--light_blue) text-(--white_background)'}>
+            <strong>{msg.sender}</strong><br>
+            {msg.text}
+          </div>
+        </div>
       {/each}
     </div>
 
