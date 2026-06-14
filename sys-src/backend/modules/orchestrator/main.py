@@ -11,7 +11,15 @@ from mcp import ClientSession
 from mcp.client.sse import sse_client
 from pydantic import BaseModel
 
+from fastapi.middleware.cors import CORSMiddleware
+
 app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"], # Svelte dev server
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 llm_service = LLMHandler()
 
 
