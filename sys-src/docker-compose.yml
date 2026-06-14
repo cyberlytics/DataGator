@@ -10,6 +10,7 @@ services:
       - ./scripts/entrypoint.sh:/scripts/entrypoint.sh:ro
     environment:
       - OLLAMA_HOST=0.0.0.0
+      - OLLAMA_PORT=8003
       - MODEL_NAME=${MODEL_NAME:-gemma3:4b}
     deploy:
       resources:
@@ -37,6 +38,7 @@ services:
     environment:
       DATA_PROC_URL: "http://data-proc-server:8001"
       SQL_MCP_URL: "http://sql-server:8002"
+      OLLAMA_URL: "http://ollama:8003"
     ports:
       - "8000:8000"
     restart: unless-stopped

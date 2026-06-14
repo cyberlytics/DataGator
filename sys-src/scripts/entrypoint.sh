@@ -13,6 +13,7 @@ ollama serve &
 SERVER_PID=$!
 
 # Wait for server to be ready
+#TODO verbessern durch max. versuche das nicht unendlich probiert wird
 echo "Waiting for Ollama server to start..."
 until ollama list > /dev/null; do
   sleep 2
