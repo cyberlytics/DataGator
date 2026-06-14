@@ -3,9 +3,10 @@
 @plugin '@tailwindcss/typography';
 
 :root {
-  --navy: #1a3263;
-  --white_background: #e8e2db;
+  --navy: #1A3263;
+  --white_background: #E8E2DB;
   --light_blue: #547792;
+  --think-orange: #FAB95B; 
 }
 
 /*Based on this color scheme: https://colorhunt.co/palette/1a3263547792fab95be8e2db*/

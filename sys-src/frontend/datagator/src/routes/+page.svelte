@@ -15,12 +15,18 @@
 
   let userinput = $state('');
   let chathistory = $state<{sender: string; text: string}[]>([]);
+  let isThinking = $state(false);
 
   async function sendMessage(message: string){
     /**
      * This function sends the user's message to /route_test and awaits the response.
      * Both the user's message and the orchestrator's response are saved in the chat history.
      */
+    if(!message.trim()) return; 
+    chathistory.push({sender: 'user', text: message}); 
+    userinput = ''; // cleanup text field
+
+    isThinking = true;
     try {
       const response = await fetch('http://localhost:8000/route_test', {
         method: "POST",
@@ -36,11 +42,13 @@
         throw new Error(result.errors[0].message);
       }
       console.log('Response received:', result.text);
-      chathistory.push({sender: 'user', text: message}); // only add user message after sending worked
       chathistory.push({sender: result.sender, text: result.text})
-      userinput = ''; // cleanup text field
     }catch(error){
       console.error('Failed to send Message', error);
+      chathistory.pop(); // remove user message if sending failed
+      userinput = message;
+    }finally{
+      isThinking = false;
     }
   }
 </script>
@@ -64,6 +72,13 @@
           </div>
         </div>
       {/each}
+      {#if isThinking}
+        <div class="flex justify-start mt-2">
+          <div class="rounded-2x1 px-4 py-2 bg-[var(--think-orange)] text-white">
+          DataGator is thinking...
+          </div>
+        </div>
+      {/if}
     </div>
 
     <!-- User Text Input Field -->
