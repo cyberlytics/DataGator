@@ -38,7 +38,7 @@ services:
     environment:
       DATA_PROC_URL: "http://data-proc-server:8001"
       SQL_MCP_URL: "http://sql-server:8002"
-      OLLAMA_URL: "http://ollama:8003"
+      OLLAMA_HOST: "http://ollama:11434"
     ports:
       - "8000:8000"
     restart: unless-stopped
