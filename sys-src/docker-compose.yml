@@ -10,7 +10,6 @@ services:
       - ./scripts/entrypoint.sh:/scripts/entrypoint.sh:ro
     environment:
       - OLLAMA_HOST=0.0.0.0
-      - OLLAMA_PORT=8003
       - MODEL_NAME=${MODEL_NAME:-gemma3:4b}
     deploy:
       resources:
