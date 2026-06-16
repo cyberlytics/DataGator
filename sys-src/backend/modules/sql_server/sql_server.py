@@ -2,8 +2,15 @@ import json
 
 import uvicorn
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 
-mcp = FastMCP("SQLDatabaseServer")
+mcp = FastMCP(
+    "SQLDatabaseServer",
+    transport_security=TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
+        allowed_hosts=["sql-server:*", "localhost:*", "127.0.0.1:*"]
+    )
+)
 app = mcp.sse_app()
 
 
