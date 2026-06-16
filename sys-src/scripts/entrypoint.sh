@@ -16,11 +16,11 @@ SERVER_PID=$!
 #TODO verbessern durch max. versuche das nicht unendlich probiert wird
 echo "Waiting for Ollama server to start..."
 until ollama list > /dev/null; do
-  sleep 2
+  sleep 10
 done
 
-# Pull the specified model (defaults to gemma3:4b)
-MODEL_NAME="${MODEL_NAME:-gemma3:4b}"
+# Pull the specified model (defaults to qwen2.5:7b)
+MODEL_NAME="${MODEL_NAME:-qwen2.5:7b}"
 echo "Pulling model: $MODEL_NAME"
 ollama pull "$MODEL_NAME"
 
