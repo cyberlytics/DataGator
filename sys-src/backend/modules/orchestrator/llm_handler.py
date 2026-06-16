@@ -11,7 +11,7 @@ class LLMHandler:
     Abstraction layer for LLM interactions.
     """
 
-    def __init__(self, model_name: str = "gemma3:4b", temperature: float = 0.7):
+    def __init__(self, model_name: str = "qwen2.5:7b", temperature: float = 0.7):
         """
         Initializes the LLM Handler with default parameters.
 
