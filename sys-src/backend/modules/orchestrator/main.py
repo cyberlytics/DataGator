@@ -1,17 +1,30 @@
 import json
+import logging
 import os
 from typing import Annotated, Any, Dict, List, TypedDict
 
 import uvicorn
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
-from .llm_handler import LLMHandler
 from mcp import ClientSession
 from mcp.client.sse import sse_client
 from pydantic import BaseModel
 
-from fastapi.middleware.cors import CORSMiddleware
+from .llm_handler import LLMHandler
+
+# ------------------------- Logging Setup -------------------------
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
+logger = logging.getLogger("orchestrator")
+
+# ------------------------- FastAPI Setup -------------------------
 
 app = FastAPI()
 app.add_middleware(
@@ -22,6 +35,7 @@ app.add_middleware(
 )
 llm_service = LLMHandler()
 
+# ------------------------- Classes and constants -------------------------
 
 class IncomingMessage(BaseModel):
     """
@@ -69,16 +83,17 @@ async def fetch_tools() -> List[Dict[str, Any]]:
         List[Dict[str, Any]]: A list of tools.
     """
     tools = []
-    DYNAMIC_TOOL_REGISTRY.clear()
+    local_registry_update = {}
 
     for server_id, url in MCP_SERVER.items():
         try:
+            logger.info(f"Fetching tools from MCP server '{server_id}' at {url}")
             async with sse_client(url) as (read_stream, write_stream):
                 async with ClientSession(read_stream, write_stream) as session:
                     await session.initialize()
                     mcp_response = await session.list_tools()
                     for tool in mcp_response.tools:
-                        DYNAMIC_TOOL_REGISTRY[tool.name] = url
+                        local_registry_update[tool.name] = url
                         tools.append(
                             {
                                 "type": "function",
@@ -89,9 +104,12 @@ async def fetch_tools() -> List[Dict[str, Any]]:
                                 },
                             }
                         )
+            logger.info(f"Successfully registered tools from '{server_id}'")
         except Exception as exc:
-            print(f"Failed to connect to MCP server '{server_id}' at {url}: {exc}")
+            logger.error(f"Failed to connect to MCP server '{server_id}' at {url}: {exc}", exc_info=True)
             continue
+
+    DYNAMIC_TOOL_REGISTRY.update(local_registry_update)
     return tools
 
 
@@ -108,9 +126,12 @@ async def execute_mcp_tool(tool_name: str, arguments: dict) -> str:
     """
     url = DYNAMIC_TOOL_REGISTRY.get(tool_name)
     if not url:
-        return f"Error: No active server found for tool '{tool_name}'"
+        error_msg = f"No active server found for tool '{tool_name}'"
+        logger.error(error_msg)
+        return f"Error: {error_msg}"
 
     try:
+        logger.info(f"Executing tool '{tool_name}' via MCP server at {url}")
         async with sse_client(url) as (read_stream, write_stream):
             async with ClientSession(read_stream, write_stream) as session:
                 await session.initialize()
@@ -122,17 +143,19 @@ async def execute_mcp_tool(tool_name: str, arguments: dict) -> str:
                         if hasattr(content, "text")
                     ]
                 )
-
+                logger.info(f"Successfully executed tool '{tool_name}'")
                 return text_response
 
     except Exception as e:
-        return f"Error executing tool '{tool_name}' via MCP: {str(e)}"
+        error_context = f"Error executing tool '{tool_name}' via MCP: {str(e)}"
+        logger.error(error_context, exc_info=True)
+        return f"Error: {error_context}"
 
 
 # ------------------------- LangGraph -------------------------
 
 
-async def llm_node(state: AgentState):
+async def llm_node(state: AgentState) -> Dict[str, List[AIMessage]]:
     """
     LangGraph node that passes the current conversation state to the LLM.
 
@@ -142,13 +165,22 @@ async def llm_node(state: AgentState):
         state (AgentState): The current state of the agent workflow.
 
     Returns:
-        Dict[str, List[Any]]: Dictionary containing the LLM response message to update the state.
+        Dict[str, List[AIMessage]]: Dictionary containing the LLM response message to update the state.
     """
     raw_tools = await fetch_tools()
-    response = llm_service.generate_response(
-        messages=state["messages"], tools=raw_tools if raw_tools else None
-    )
-    return {"messages": [response]}
+    if not raw_tools:
+        logger.warning("No tools available for the LLM in this turn.")
+
+    try:
+        logger.info("Invoking LLM handler...")
+        ai_message = llm_service.generate_response(
+            messages=state["messages"],
+            tools=raw_tools if raw_tools else None
+        )
+        return {"messages": [ai_message]}
+    except Exception as e:
+        logger.error(f"Failed to generate response from LLM service: {e}", exc_info=True)
+        raise RuntimeError(f"LLM service failure: {str(e)}")
 
 
 async def tool_execution_node(state: AgentState):
@@ -159,7 +191,7 @@ async def tool_execution_node(state: AgentState):
         state (AgentState): The current state of the agent workflow.
 
     Returns:
-        Dict[str, List[Dict[str, Any]]]: Dictionary containing the list of tool execution results.
+        Dict[str, List[ToolMessage]]: Dictionary containing the list of tool execution results.
     """
     last_message = state["messages"][-1]
     tool_responses = []
@@ -172,23 +204,26 @@ async def tool_execution_node(state: AgentState):
 
     for tool_call in tool_calls:
         if isinstance(tool_call, dict):
-            tool_name = tool_call["name"]
-            arguments = tool_call["args"]
+            tool_name = tool_call.get("name")
+            arguments = tool_call.get("args", {})
             tool_call_id = tool_call.get("id")
         else:
             tool_name = tool_call.name
             arguments = tool_call.args
             tool_call_id = tool_call.id
 
+        if not tool_name:
+            logger.error("Skipping tool execution: tool name is missing.")
+            continue
+
         mcp_result = await execute_mcp_tool(tool_name, arguments)
 
         tool_responses.append(
-            {
-                "role": "tool",
-                "name": tool_name,
-                "content": mcp_result,
-                "tool_call_id": tool_call_id,
-            }
+            ToolMessage(
+                content=mcp_result,
+                tool_call_id=tool_call_id,
+                name=tool_name
+            )
         )
     return {"messages": tool_responses}
 
@@ -198,7 +233,7 @@ async def tool_execution_node(state: AgentState):
 
 def route_decision(state: AgentState):
     """
-    Determins the next step in the workflow graph.
+    Determines the next step in the workflow graph.
 
     Args:
         state (AgentState): The current state of the agent workflow.
@@ -214,8 +249,10 @@ def route_decision(state: AgentState):
         tool_calls = last_message.tool_calls
 
     if tool_calls:
+        logger.info("Routing to 'execute_tools' node.")
         return "execute_tools"
 
+    logger.info("No tool calls detected. Routing to END.")
     return END
 
 
@@ -258,27 +295,25 @@ async def route_message(message: IncomingMessage):
     Raises:
         HTTPException: If an error occurs during graph execution (500 status code).
     """
+    logger.info(f"Received routing request from sender: '{message.sender}'")
+    
     initial_messages = [
-        {
-            "role": "system",
-            "content": "Use the tools provided to answer the user questions.",
-        },
-        {"role": "user", "content": message.text},
+        SystemMessage(content="Use the tools provided to answer the user questions."),
+        HumanMessage(content=message.text)
     ]
 
     try:
         final_state = await compiled_graph.ainvoke({"messages": initial_messages})
         last_message = final_state["messages"][-1]
+        response_text = getattr(last_message, "content", "")
 
-        if isinstance(last_message, dict):
-            response_text = last_message.get("content", "")
-        else:
-            response_text = getattr(last_message, "content", "")
-
+        logger.info("Graph execution finished successfully.")
         return {"sender": "orchestrator", "text": response_text, "target": "user"}
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+        logger.exception("An unexpected error occurred during graph execution loop")
+        raise HTTPException(status_code=500, detail="Internal agent orchestration error.")
+
 
 @app.post("/route_test")
 async def route_message_test(message: IncomingMessage) -> Dict[str, str]:
@@ -292,6 +327,7 @@ async def route_message_test(message: IncomingMessage) -> Dict[str, str]:
         Dict[str, str]: A dictionary matching the standard router response format,
                         containing all available tools as a JSON string.
     """
+    logger.info("Received request on test endpoint.")
     try:
         available_tools = await fetch_tools()
         tools_json_string = json.dumps(available_tools, indent=2, ensure_ascii=False)
@@ -303,9 +339,12 @@ async def route_message_test(message: IncomingMessage) -> Dict[str, str]:
         }
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Test Endpoint Error: {str(e)}")
+        logger.exception("Failed to fetch tools inside the test endpoint")
+        raise HTTPException(status_code=500, detail="Failed to retrieve available tools.")
+
 
 # ------------------------- Main -------------------------
 
 if __name__ == "__main__":
+    logger.info("Starting uvicorn server...")
     uvicorn.run(app, host="0.0.0.0", port=8000)
