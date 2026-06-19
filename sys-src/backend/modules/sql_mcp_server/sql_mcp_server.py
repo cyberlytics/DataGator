@@ -25,7 +25,7 @@ DB_PORT = 5432
 DB_NAME = os.getenv("DB_NAME")
 DB_USER = os.getenv("DB_USER")
 DB_PASSWORD = os.getenv("DB_PASSWORD")
-DB_MAX_ROWS = os.getenv("DB_MAX_ROWS")
+DB_MAX_ROWS = 100
 
 
 def get_connection():
@@ -42,24 +42,24 @@ def get_connection():
         raise ConnectionError(f"Database connection failed: {e}")
 
 
-@mcp.tool()
-def get_test_data(query: str) -> str:
-    """
-    Loads raw data from the SQL database using a query string.
+# @mcp.tool()
+# def get_test_data(query: str) -> str:
+#     """
+#     Loads raw data from the SQL database using a query string.
 
-    Args:
-        query (str): The SQL query to execute against the database.
+#     Args:
+#         query (str): The SQL query to execute against the database.
 
-    Returns:
-        str: A JSON string containing the resulting database rows.
-    """
-    dummy_data = [
-        {"year": "2023", "revenue": 15000},
-        {"year": "2024", "revenue": 22000},
-        {"year": "2025", "revenue": 31000},
-    ]
+#     Returns:
+#         str: A JSON string containing the resulting database rows.
+#     """
+#     dummy_data = [
+#         {"year": "2023", "revenue": 15000},
+#         {"year": "2024", "revenue": 22000},
+#         {"year": "2025", "revenue": 31000},
+#     ]
 
-    return json.dumps(dummy_data)
+#     return json.dumps(dummy_data)
 
 
 @mcp.tool()
@@ -73,6 +73,8 @@ def exec_query(sql: str) -> str:
     Returns:
         str: json_dict which includes the query result row by row
     """
+    logger.info(f"exec_query called with sql: {repr(sql)}")
+    logger.info(f"sql type: {type(sql)}")
     temp_conn = get_connection()
     curs = temp_conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
     try:
@@ -80,6 +82,7 @@ def exec_query(sql: str) -> str:
         result = curs.fetchmany(DB_MAX_ROWS)
         curs.close()
         temp_conn.close()
+        logger.info(f"Query returned {len(result)} rows")
         return json.dumps([dict(row) for row in result], default=str)
     except (Exception, psycopg2.DatabaseError) as e:
         logger.error(e)
@@ -87,8 +90,14 @@ def exec_query(sql: str) -> str:
 
 @mcp.tool()
 def get_schema() -> str:
+    """
+    Executes a pre defined query in the database to get the schema
+
+    Returns:
+        str: json_dict which includes the tables and ther col names
+    """
     with open(
-        "/Users/maximilian.brenner/uni/CCT-2026SS-TeamBlue-DataGator/sys-src/backend/modules/sql_mcp_server/get_schema.sql",
+        "/app/modules/sql_mcp_server/get_schema.sql",
         "r",
     ) as f:
         query = f.read()
