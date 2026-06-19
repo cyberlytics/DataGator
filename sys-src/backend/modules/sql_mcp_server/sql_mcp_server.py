@@ -3,6 +3,7 @@ import os
 
 import psycopg2
 import psycopg2.extras
+import uvicorn
 from dotenv import load_dotenv
 from loguru import logger
 from mcp.server.fastmcp import FastMCP
@@ -12,7 +13,7 @@ mcp = FastMCP(
     "SqlMcpServer",
     transport_security=TransportSecuritySettings(
         enable_dns_rebinding_protection=True,
-        allowed_hosts=["sql-server:*", "localhost:*", "127.0.0.1:*"],
+        allowed_hosts=["sql-mcp-server:*", "localhost:*", "127.0.0.1:*"],
     ),
 )
 app = mcp.sse_app()
@@ -119,4 +120,5 @@ def get_schema() -> str:
 
 
 if __name__ == "__main__":
-    mcp.run(transport="sse")
+    uvicorn.run(mcp.sse_app(), host="0.0.0.0", port=8002)
+    # mcp.run(transport="sse")
