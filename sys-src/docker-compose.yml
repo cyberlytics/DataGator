@@ -71,16 +71,16 @@ services:
     networks:
       - datagator
 
-  sql_mcp_server:
-    container_name: sql-mcp-server
-    build:
-      context: .
-      dockerfile: backend/modules/sql_mcp_server/Dockerfile
-    ports:
-      - "8002:8002"
-    restart: unless-stopped
-    networks:
-      - datagator
+  #sql-mcp-server:
+  #  container_name: sql-mcp-server
+  #  build:
+  #    context: .
+  #    dockerfile: backend/modules/sql_mcp_server/Dockerfile
+  #  ports:
+  #    - "8002:8002"
+  #  restart: unless-stopped
+  #  networks:
+  #    - datagator
 
   sql-server:
     container_name: sql-server
