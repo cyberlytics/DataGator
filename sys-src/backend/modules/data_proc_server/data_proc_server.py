@@ -2,8 +2,16 @@ import json
 
 import uvicorn
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 from modules.data_proc_server.utils.charts import ChartConfig, get_plotly_json
-mcp = FastMCP("DataProcServer")
+
+mcp = FastMCP(
+    "DataProcServer",
+    transport_security=TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
+        allowed_hosts=["data-proc-server:*", "localhost:*", "127.0.0.1:*"]
+    )
+)
 app = mcp.sse_app()
 
 

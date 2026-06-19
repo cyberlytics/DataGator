@@ -10,14 +10,16 @@ services:
       - ./scripts/entrypoint.sh:/scripts/entrypoint.sh:ro
     environment:
       - OLLAMA_HOST=0.0.0.0
-      - MODEL_NAME=${MODEL_NAME:-gemma3:4b}
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1
-              capabilities: [gpu]
+      - MODEL_NAME=${MODEL_NAME:-qwen2.5:7b}
+    ports:
+      - "11434:11434"
+    #deploy:
+    #  resources:
+    #    reservations:
+    #      devices:
+    #        - driver: nvidia
+    #          count: 1
+    #          capabilities: [gpu]
     healthcheck:
       test: ["CMD", "ollama", "list"]
       interval: 30s
@@ -29,6 +31,20 @@ services:
     networks:
       - datagator
 
+  postgres:
+    image: postgres:16 #stable version
+    container_name: postgres_db
+    restart: unless-stopped # docker restarts automatically except when manuell stop
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./setup/schema.sql:/docker-entrypoint-initdb.d/schema.sql      
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "5432:5432"
+    
   orchestrator:
     container_name: orchestrator
     build:
@@ -49,21 +65,37 @@ services:
     build:
       context: .
       dockerfile: backend/modules/data_proc_server/Dockerfile
+    ports:
+      - "8001:8001"
     restart: unless-stopped
     networks:
       - datagator
+
+  #sql-mcp-server:
+  #  container_name: sql-mcp-server
+  #  build:
+  #    context: .
+  #    dockerfile: backend/modules/sql_mcp_server/Dockerfile
+  #  ports:
+  #    - "8002:8002"
+  #  restart: unless-stopped
+  #  networks:
+  #    - datagator
 
   sql-server:
     container_name: sql-server
     build:
       context: .
       dockerfile: backend/modules/sql_server/Dockerfile
+    ports:
+      - "8002:8002"
     restart: unless-stopped
     networks:
       - datagator
 
 volumes:
   ollama_models:
+  postgres_data:
 
 networks:
   datagator:
