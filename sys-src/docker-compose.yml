@@ -1,4 +1,55 @@
 services:
+  ollama:
+    image: ollama/ollama:${OLLAMA_VERSION:-0.30.8}
+    container_name: ollama
+    # Note: Using a custom entrypoint for model pulling before accepting traffic
+    # Method adapted from https://www.sitepoint.com/ollama-local-llm-production-deployment-docker/
+    entrypoint: ["/bin/bash", "/scripts/entrypoint.sh"]
+    volumes:
+      - ollama_models:/root/.ollama
+      - ./scripts/entrypoint.sh:/scripts/entrypoint.sh:ro
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+      - MODEL_NAME=${MODEL_NAME:-qwen2.5:7b}
+    ports:
+      - "11434:11434"
+    #deploy:
+    #  resources:
+    #    reservations:
+    #      devices:
+    #        - driver: nvidia
+    #          count: 1
+    #          capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+    tty: true
+    restart: unless-stopped
+    networks:
+      - datagator
+
+  services:
+    postgres:
+      image: postgres:16 #stable version
+      container_name: postgres_db
+      restart: unless-stopped # docker restarts automatically except when manuell stop
+      volumes:
+        - postgres_data:/var/lib/postgresql/data
+        - ./setup/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+      environment:
+        POSTGRES_USER: ${DB_USER}
+        POSTGRES_PASSWORD: ${DB_PASSWORD}
+        POSTGRES_DB: ${DB_NAME}
+      ports:
+        - "5432:5432"
+
+  volumes:
+    postgres_data:
+
+
   orchestrator:
     container_name: orchestrator
     build:
@@ -7,9 +58,12 @@ services:
     environment:
       DATA_PROC_URL: "http://data-proc-server:8001"
       SQL_MCP_URL: "http://sql-server:8002"
+      OLLAMA_HOST: "http://ollama:11434"
     ports:
       - "8000:8000"
     restart: unless-stopped
+    networks:
+      - datagator
 
   data-proc-server:
     container_name: data-proc-server
@@ -19,6 +73,8 @@ services:
     ports:
       - "8001:8001"
     restart: unless-stopped
+    networks:
+      - datagator
 
   sql-server:
     container_name: sql-server
@@ -28,3 +84,12 @@ services:
     ports:
       - "8002:8002"
     restart: unless-stopped
+    networks:
+      - datagator
+
+volumes:
+  ollama_models:
+
+networks:
+  datagator:
+    driver: bridge
