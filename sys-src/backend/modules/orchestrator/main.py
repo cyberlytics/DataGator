@@ -61,6 +61,9 @@ MCP_SERVER = {
 
 DYNAMIC_TOOL_REGISTRY: Dict[str, str] = {}
 
+with open("system-prompt.txt", "r", encoding="utf-8") as f:
+    SYSTEM_PROMPT = f.read()
+
 
 class AgentState(TypedDict):
     """
@@ -92,6 +95,7 @@ async def fetch_tools() -> List[Dict[str, Any]]:
                 async with ClientSession(read_stream, write_stream) as session:
                     await session.initialize()
                     mcp_response = await session.list_tools()
+                    logger.info(f"Available tools from '{server_id}': {[t.name for t in mcp_response.tools]}")
                     for tool in mcp_response.tools:
                         local_registry_update[tool.name] = url
                         tools.append(
@@ -131,7 +135,7 @@ async def execute_mcp_tool(tool_name: str, arguments: dict) -> str:
         return f"Error: {error_msg}"
 
     try:
-        logger.info(f"Executing tool '{tool_name}' via MCP server at {url}")
+        logger.info(f"Executing tool '{tool_name}' via MCP server at {url} with args: {arguments}")
         async with sse_client(url) as (read_stream, write_stream):
             async with ClientSession(read_stream, write_stream) as session:
                 await session.initialize()
@@ -143,7 +147,7 @@ async def execute_mcp_tool(tool_name: str, arguments: dict) -> str:
                         if hasattr(content, "text")
                     ]
                 )
-                logger.info(f"Successfully executed tool '{tool_name}'")
+                logger.info(f"Successfully executed tool '{tool_name}'. Result: {text_response}")
                 return text_response
 
     except Exception as e:
@@ -175,6 +179,7 @@ async def llm_node(state: AgentState) -> Dict[str, List[AIMessage]]:
         logger.info("Invoking LLM handler...")
         ai_message = llm_service.generate_response(
             messages=state["messages"],
+            system_prompt=SYSTEM_PROMPT,
             tools=raw_tools if raw_tools else None
         )
         return {"messages": [ai_message]}
