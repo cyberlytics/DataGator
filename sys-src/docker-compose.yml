@@ -13,13 +13,13 @@ services:
       - MODEL_NAME=${MODEL_NAME:-qwen2.5:7b}
     ports:
       - "11434:11434"
-    #deploy:
-    #  resources:
-    #    reservations:
-    #      devices:
-    #        - driver: nvidia
-    #          count: 1
-    #          capabilities: [gpu]
+    deploy:
+     resources:
+       reservations:
+         devices:
+           - driver: nvidia
+             count: 1
+             capabilities: [gpu]
     healthcheck:
       test: ["CMD", "ollama", "list"]
       interval: 30s
@@ -30,7 +30,6 @@ services:
     restart: unless-stopped
     networks:
       - datagator
-
   postgres:
     image: postgres:16 #stable version
     container_name: postgres_db
@@ -46,7 +45,14 @@ services:
       - "5432:5432"
     networks:
       - datagator
-    
+  redis:
+    image: redis:8.6-alpine
+    container_name: redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    networks:
+      - datagator
   orchestrator:
     container_name: orchestrator
     build:
@@ -67,6 +73,8 @@ services:
     build:
       context: .
       dockerfile: backend/modules/data_proc_server/Dockerfile
+    environment:
+      - REDIS_HOST=redis
     ports:
       - "8001:8001"
     restart: unless-stopped
@@ -85,6 +93,7 @@ services:
      DB_USER: ${DB_USER}
      DB_PASSWORD: ${DB_PASSWORD}
      DB_MAX_ROWS: ${DB_MAX_ROWS}
+     REDIS_HOST: redis
    ports:
      - "8002:8002"
    restart: unless-stopped
