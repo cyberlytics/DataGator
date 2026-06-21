@@ -61,7 +61,9 @@ MCP_SERVER = {
 
 DYNAMIC_TOOL_REGISTRY: Dict[str, str] = {}
 
-with open("system-prompt.txt", "r", encoding="utf-8") as f:
+CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+PROMPT_PATH = os.path.join(CURRENT_DIR, "system-prompt.txt")
+with open(PROMPT_PATH, "r", encoding="utf-8") as f:
     SYSTEM_PROMPT = f.read()
 
 
@@ -174,11 +176,13 @@ async def llm_node(state: AgentState) -> Dict[str, List[AIMessage]]:
     raw_tools = await fetch_tools()
     if not raw_tools:
         logger.warning("No tools available for the LLM in this turn.")
-
+    
+    trimmed_messages = state["messages"][-5:]  # Keep only the last 5 messages for context
+    logger.info(f"LLM node received messages: {trimmed_messages}")
     try:
         logger.info("Invoking LLM handler...")
         ai_message = llm_service.generate_response(
-            messages=state["messages"],
+            messages=trimmed_messages,
             system_prompt=SYSTEM_PROMPT,
             tools=raw_tools if raw_tools else None
         )
