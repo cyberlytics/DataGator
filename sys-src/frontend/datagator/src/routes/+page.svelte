@@ -28,7 +28,7 @@
 
     isThinking = true;
     try {
-      const response = await fetch('http://localhost:8000/route_test', {
+      const response = await fetch('http://localhost:8000/route', {
         method: "POST",
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
