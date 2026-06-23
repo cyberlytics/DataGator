@@ -208,10 +208,10 @@ Rather than forcing the LLM to process or relay raw query rows—which would deg
     \item \textbf{Client-Side Rendering:} Instead of compiling static, resource-heavy PNG images on the server side, the microservice generates interactive web charts. The Plotly \texttt{go.Figure} object is serialized into a pure JSON string and piped back through the orchestrator to the frontend for lightweight client-side execution.
 \end{enumerate}
 
-\subsubsection{Graphing Library Selection}
+\paragraph{Plotting Framework}
 The system specifically implements Plotly's graph objects (\texttt{plotly.graph\_objects} or \texttt{go}) over higher-level wrappers. This choice provides granular, low-level architectural control over layout components and chart traces while introducing minimal operational overhead. Furthermore, \texttt{plotly.go} natively accepts dictionary-based rows, mapping the database queries exactly as they are returned by PostgreSQL without requiring data conversion.
 
-\subsubsection{Input Validation}
+\paragraph{Fuzzy Parameter Validation}
 Because LLMs are non-deterministic and prone to syntax deviations or minor typos when generating schema column names, the service implements an inline defensive validation layer powered by Levenshtein-distance fuzzy matching (\texttt{rapidfuzz}).
 
 Upon receiving a tool call, the validation pipeline operates as follows:
