@@ -183,18 +183,18 @@ In discussions of multi-tier architecture, layer is often used interchangeably -
 In discussions concerning multi-tier architecture, the term \textquote{layer} is frequently misused interchangeably with \textquote{tier}, despite their distinct meanings. A layer denotes a functional partition within the software, whereas a tier signifies a functional division that operates on separate infrastructure from other divisions/tiers. For instance, the Camera app or Settings app on your phone exemplifies a three-layer application but remains a single-tier application since all three layers run on your phone.
 
 
-\subsection{Presentation Tier \textbar{} Frontend}
+\subsection{Presentation Tier}
 The frontend for DataGator was built using SvelteKit and consists of exactly one main page. This page is split into three distinct columns that all have different uses: the tree view of the data, the chat window, and the chart window.
 
 The left column shows a tree view of the database and allows the user to click through and view the data directly without having to interact with the chat window. This chat window is located in the middle column. 
 
 The chat window has a simple text input on the bottom where the user can enter their prompt and either hit the send button or the Enter key to send it. The input box expands upwards when the message gets longer to a maximum of displaying 4 lines of text. If the message is even longer, the size stays the same and the user can instead scroll through their input text. The user's message appears in a chat bubble on the right half of the chat window after sending and is coloured a navy blue with white text. While waiting on the answer from the backend, the chat window displays an amber loading message: \textit{DataGator is thinking...}, which disappears when the reply gets displayed in a corresponding chat bubble. The answer bubbles appear on the left half of the window and are coloured a light blue. The chat bubbles adjust their size dynamically to their content. 
 
-The chart window displays plots that are created by DataGator. They are displayed using Plotly and therefore interactive with the standard functions provided by the library like Downloading as PNG, Zooming, Panning, and Selecting specific parts of the chart. 
+The chart window displays plots that are created by DataGator. They are displayed using Plotly ~\cite{plotly} and therefore interactive with the standard functions provided by the library like Downloading as PNG, Zooming, Panning, and Selecting specific parts of the chart. 
 
 The colours are picked from the following colour palette: Navy(\#1A3263), Light Blue(\#547792), Amber(\#FAB95B) and Ivory(\#E8E2DB).
 
-\subsection{Application Tier \textbar{} Backend \textbar{} \textquote{Anwendungskern}}
+\subsection{Application Tier}
 
 \subsubsection{Data Visualization Microservice (DataVis MCP Server)}
 
