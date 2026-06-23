@@ -195,7 +195,34 @@ The chart window displays plots that are created by DataGator. They are displaye
 The colours are picked from the following colour palette: Navy(\#1A3263), Light Blue(\#547792), Amber(\#FAB95B) and Ivory(\#E8E2DB).
 
 \subsection{Application Tier \textbar{} Backend \textbar{} \textquote{Anwendungskern}}
-\lipsum[4]
+
+\subsubsection{Data Visualization Microservice (DataVis MCP Server)}
+
+Analogous to the upstream SQL database microservice, the Data Visualization service is built as an autonomous, decoupled component leveraging the \texttt{FastMCP} framework over a stateless HTTP/SSE transport layer.
+
+Rather than forcing the LLM to process or relay raw query rows—which would degrade stability—the service operates on a detached, cache-driven architecture. 
+
+\begin{enumerate}
+    \item \textbf{Cache Integration:} The tool avoids large context windows or shared storage by reading datasets directly from the shared Redis cache initialized by the SQL server. This out-of-band data bypass guarantees maximum plotting reliability regardless of the underlying dataset size.
+    \item \textbf{Simple Tool Invocation:} The LLM acts solely as a metadata controller. It invokes a unified \texttt{create\_chart} tool by passing only basic design parameters (\texttt{chart\_type}, \texttt{title}, \texttt{x\_axis}, \texttt{y\_axis}) and the reference \texttt{query\_result\_id}.
+    \item \textbf{Client-Side Rendering:} Instead of compiling static, resource-heavy PNG images on the server side, the microservice generates interactive web charts. The Plotly \texttt{go.Figure} object is serialized into a pure JSON string and piped back through the orchestrator to the frontend for lightweight client-side execution.
+\end{enumerate}
+
+\subsubsection{Graphing Library Selection}
+The system specifically implements Plotly's graph objects (\texttt{plotly.graph\_objects} or \texttt{go}) over higher-level wrappers. This choice provides granular, low-level architectural control over layout components and chart traces while introducing minimal operational overhead. Furthermore, \texttt{plotly.go} natively accepts dictionary-based rows, mapping the database queries exactly as they are returned by PostgreSQL without requiring data conversion.
+
+\subsubsection{Input Validation}
+Because LLMs are non-deterministic and prone to syntax deviations or minor typos when generating schema column names, the service implements an inline defensive validation layer powered by Levenshtein-distance fuzzy matching (\texttt{rapidfuzz}).
+
+Upon receiving a tool call, the validation pipeline operates as follows:
+\begin{equation}
+    f_{\text{match}}(I, V) = \begin{cases} 
+      I & \text{if } I \in V \\
+      M & \text{if } I \notin V \text{ and } \text{score}(I, M) \ge 75 \\
+      \text{Error} & \text{otherwise}
+   \end{cases}
+\end{equation}
+Where $I$ is the raw LLM input string, $V$ is the set of valid column keys extracted from the cached dataset schema, and $M \in V$ represents the highest scoring match. If the similarity score falls below $75\%$, or if an explicitly unsupported chart type is requested, the service raises a controlled \texttt{ValueError}. This prevents application crashes during execution.
 
 \subsection{Data Tier \textbar{} Persistence}
 \lipsum[5]
