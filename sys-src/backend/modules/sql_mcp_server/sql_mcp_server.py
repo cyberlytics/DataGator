@@ -1,5 +1,7 @@
 import json
 import os
+import uuid
+import redis
 
 import psycopg2
 import psycopg2.extras
@@ -8,6 +10,9 @@ from dotenv import load_dotenv
 from loguru import logger
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
+
+REDIS_HOST = os.getenv("REDIS_HOST", "redis")
+redis_client = redis.Redis(host=REDIS_HOST, port=6379, decode_responses=True)
 
 mcp = FastMCP(
     "SqlMcpServer",
@@ -82,10 +87,62 @@ def exec_query(sql: str) -> str:
         result = curs.fetchmany(DB_MAX_ROWS)
         curs.close()
         temp_conn.close()
-        logger.info(f"Query returned {len(result)} rows")
-        return json.dumps([dict(row) for row in result], default=str)
+        row_count = len(result)
+        # store full result in cache
+        query_result_id = uuid.uuid4().hex[:8]
+        try:
+            redis_client.set(
+                name=f"query_result:{query_result_id}",
+                value=json.dumps([dict(row) for row in result], default=str),
+                ex=300
+            )
+        except Exception as e:
+            logger.error(f"Error occurred while storing query result in Redis: {e}")
+
+        if row_count < 11:
+            logger.info(f"Query returned {row_count} rows")
+            response = {
+                "query_result_id": query_result_id,
+                "query_result": [dict(row) for row in result],
+            }
+            return json.dumps(response, default=str)
+        else:
+            logger.info(f"Query result too long, only a summary is returned.")
+            numeric_summary = {}
+            object_summary = {}
+            columns = list(result[0].keys())
+            columns_typed = {col: type(result[0][col]) for col in columns}
+            for col in columns:
+                numeric_values = [row[col] for row in result if isinstance(row[col], (int, float))]
+                object_values = [row[col] for row in result if isinstance(row[col], str)]
+                if numeric_values:
+                    numeric_summary[col] = {
+                        "total": sum(numeric_values),
+                        "min": round(min(numeric_values), 2),
+                        "max": round(max(numeric_values), 2),
+                        "avg": round(sum(numeric_values) / len(numeric_values), 2),
+                    }
+                elif object_values:
+                    object_summary[col] = {
+                        "unique_values": len(set(object_values))
+                    }
+                    if len(set(object_values)) < 10:
+                        object_summary[col]["unique_values"] = set(object_values)
+            response = {
+                "info": f"Query result too long. Only a summary is returned",
+                "query_result_id": query_result_id,
+                "data_summary": {
+                    "columns": columns_typed,
+                    "row_count": row_count,
+                    "numeric_summary": numeric_summary,
+                    "object_summary": object_summary,
+                    "sample_rows": [result[:3]],
+                }
+            }
+            return json.dumps(response)
     except (Exception, psycopg2.DatabaseError) as e:
         logger.error(e)
+        return str(e)
 
 
 @mcp.tool()
