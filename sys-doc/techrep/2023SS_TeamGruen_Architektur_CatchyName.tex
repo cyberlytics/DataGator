@@ -224,8 +224,19 @@ Upon receiving a tool call, the validation pipeline operates as follows:
 \end{equation}
 Where $I$ is the raw LLM input string, $V$ is the set of valid column keys extracted from the cached dataset schema, and $M \in V$ represents the highest scoring match. If the similarity score falls below $75\%$, or if an explicitly unsupported chart type is requested, the service raises a controlled \texttt{ValueError}. This prevents application crashes during execution.
 
-\subsection{Data Tier \textbar{} Persistence}
-\lipsum[5]
+\subsection{Data Tier}
+
+\subsubsection{Redis Storage}
+
+To complement the persistent PostgreSQL storage layer without violating cloud-native statelessness principles, an ephemeral in-memory cache is deployed utilizing an alpine-based Redis instance. This service acts as a transient data bypass channel, separating the heavy query payload transmission from the LLM orchestration loop.
+
+The cache operates according to the following principles:
+\begin{enumerate}
+    \item \textbf{Data Isolation:} When the \texttt{exec\_query} tool on the SQL MCP server retrieves raw analytical data from PostgreSQL, the full dataset is immediately serialized and persisted into Redis under a deterministic key pattern (\texttt{query\_result:\{id\}}).
+    \item \textbf{TTL Enforcement:} To ensure efficient memory management and prevent heap fragmentation within the container, all cached query artifacts are restricted with a short-lived Time-To-Live (TTL) expiration of $\tau = 300$ seconds.
+\end{enumerate}
+
+By strictly bounding the dataset's lifecycle to this transient memory window, the cache prevents long-term storage overhead while ensuring that the primary data tier remains unburdened by repetitive downstream visualization reads.
 
 \subsection{Optional: Infrastructure and Deployment \textbar{} Distribution Perspective \textbar{} \textquote{Verteilungssicht}}
 Provides (1) information about configuration, exact software versions, SBOM, DevOps, Cloud, AWS, and others.
