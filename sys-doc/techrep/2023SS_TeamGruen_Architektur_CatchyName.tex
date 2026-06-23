@@ -119,36 +119,49 @@
 \maketitle
 
 \begin{abstract}
-\lipsum[1][3-10]
-\{\,\faWarning{}The abstract does neither mention a teaching module nor a team/project,
-it is a summary of the content, thus, the objectives and architecture.
-Do NOT remove the abstract \faWarning{}, this section is mandatory.
-You should consider comparing your self-written abstract with the result of a generative AI that summarizes your content after you have written a nearly stable draft version. However, do not use a verbatim copy to replace your abstract, just use generative AI for inspirational purposes.\}
+In this report, we present DataGator, an autonomous, containerized data science system designed to bridge the gap between complex relational databases and non-technical business users. 
+DataGator serves as a conversational interface that enables users to analyze data just by asking questions in natural language.
+The agent operates through a modular workflow: it autonomously discovers database schemas, generates precise SQL queries, and invokes visualization templates to present analytical insights.
+By leveraging the Model Context Protocol, the system establishes a standardized, bi-directional communication framework between a large language model and a suite of specialized microservices. 
+DataGator is designed as a containerized microservice-architecture to isolate core functionalities—such as SQL query generation and data visualization—into distinct execution environments. By implementing these cloud-native design principles, DataGator presents a scalable and easy-to-deploy AI assistant.
 \end{abstract}
 
 % A list of IEEE Computer Society appoved keywords can be obtained at
 % http://www.computer.org/mc/keywords/keywords.htm
 \begin{IEEEkeywords}
-template; lorem ipsum.
+Agentic AI, Data Analysis, MCP.
 \end{IEEEkeywords}
 
-\section{Introduction and Objectives \textbar{} Functional Requirements \textbar{} Problem Statement}
+\section{Introduction}
+In the modern enterprise landscape, the bottleneck for data-driven decision-making
+is rarely a lack of data, but rather the specialized expertise or tools required to analyze it.
+For the past decades, data analysis has been the domain of data scientists, 
+who are proficient in programming and statistics.
+Dashboards and business intelligence tools have made data more accessible, 
+but they still require users to know how to use them effectively.
+DataGator aims to democratize data analysis by creating a user-friendly web application 
+that allows users to interact with their data using natural language only.
+By leveraging the power of large language models (LLMs), the system will enable users 
+to ask questions about their data and receive insights without needing to write code, 
+understand query languages or click through complex dashboards. On top of textual responses, 
+the application will provide visualizations to help users quickly grasp trends and insights.
 
-The cs-techrep formatting is adopted both from \textsmaller{IEEE} \cite{ieee2018formattingrules} and \textsmaller{IARIA} \cite{iaria2014formattingrules} styles.
-The cs-techrep \LaTeX\ class is based on \textsmaller{IEEE}tran class \cite{ieee2015howto}.
-In addition, be aware of the supplementary \textsmaller{IARIA} editorial rules \cite{iaria2009editorialrules} \faWarning{} that provide a beginner-friendly set of further advices.
-It is recommended to use a grammar tool, e.\,g., the LanguageTool \cite{languagetool} browser plugin in combination with Overleaf \cite{overleaf}.
+This functionality is achieved by an agentic architecture, where the system can autonomously 
+determine the necessary steps to answer a user's query. 
+The agent will perform actions such as generating and executing 
+SQL queries, using tools to understand the database schema and creating suitable visualizations.
+Model Context Protocol (MCP) will be leveraged to structure the interaction between the user, the agent, and the tools,
+ensuring a seamless and efficient data analysis experience.
 
-The title of your paper should not exceed two lines \faWarning{}. In exceptional cases, three lines might be allowed. A four-line-title is absolutely forbidden (hint: use the longer form in the abstract).
-
-For capitalization of titles and section headings, use a web tool like \href{https://capitalizemytitle.com/style/Chicago/}{Capitalize My Title} \faWarning{} with the option \texttt{Chicago} for capitalization rules by Chicago Manual of Style (CMOS).
-
-The pipe symbol \textquote{\textbar{}} in the section headings represents alternatives! Choose one and remove the others \faWarning{}. The selectively provided quoted terms are special German alternatives. You may deviate from the structure of this example document and its exemplary section headings.
-
-The problem statement needs to be written from perspective of a subject-matter expert (\textquote{Fachkonzept}). Like an elevator pitch / mission statement \faWarning{} and NOT from a technical perspective.
-
-\section{Optional: Related Work \textbar{} State of the Art \textbar{} Methods \textbar{} Data Acquisition}
-\lipsum[2]
+\section{Related Work}
+Recent research in LLM-based data analysis focuses on bridging the gap between natural language and structured insights through specialized architectures. 
+InsightPilot~\cite{ma2023demonstrationinsightpilotllmempoweredautomated} introduces analysis actions to navigate datasets without context window limitations,
+while Talk2Data~\cite{awad2025multimodalconversationalagenttabular} utilizes a multimodal orchestration loop to support voice inputs and sandboxed code execution.
+LLM4Vis~\cite{kwon2023efficient} further automates the process by using sequential prompting to handle the entire pipeline from goal-setting to visualization interpretation,
+and VizGen~\cite{fernando2025vizgendataexplorationvisualization} employs a multi-agent framework to synthesize data facts with external web context for enriched explanations. 
+These systems collectively transition from simple text-to-SQL tasks toward autonomous, multi-turn, and multimodal analytical agents.
+Expanding upon these advancements, we aim to build a lightweight, user-friendly application optimized to achieve high performance even with smaller language models (e.g. 4B parameters). 
+Furthermore, DataGator will focus on scalability, extensibility and interoperability by implementing an MCP architecture.
 
 \section{Architectural Goals} % \textbar{} \textquote{Architekturziele}}
 Provides
