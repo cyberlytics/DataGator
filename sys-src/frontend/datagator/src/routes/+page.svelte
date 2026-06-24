@@ -69,6 +69,7 @@
 
   // database schema: dictionary with the tablename as key and the values are a dictionary containing the columns with their name, type, and nullability
   let databaseschema = $state<{[tablename: string]: {column: string, type: string, nullable: boolean}[]}>({});
+  let databaseconnected = $state(false);
   let openTables = $state<Set<string>>(new Set());
 
   async function fetchDatabaseSchema(){
@@ -81,7 +82,9 @@
       if(response.ok){
         databaseschema = await response.json();
         console.log('Database schema fetched successfully');
+        databaseconnected = true;
       } else {
+        databaseconnected = false;
         throw new Error(`Failed to fetch database schema: ${response.status}`);
       }
     } catch (error) {
@@ -117,6 +120,13 @@
   <div class="h-full flex flex-col bg-[var(--white_background)] rounded-[2rem] p-8 overflow-y-auto">
     <div class="flex-grow overflow-y-auto pr-1">
       <h1 class="text-2xl text-(--navy) mb-4"><strong>Tables in Database:</strong></h1>
+      <!-- Display Error message if the database has no connetion. -->
+      {#if !databaseconnected}
+        <div class="rounded-2xl px-4 py-2 bg-(--think-orange) text-(--navy)">
+          Sorry, we are currently unable to reach the database. Our team is working hard to fix this.
+        </div>
+      {/if}
+      <!-- File System like Tree View of the Database Tables -->
       <ul class="list-disc">
         {#each Object.entries(databaseschema) as table}
           <!-- button icon changes whether table information is collapsed or not -->
