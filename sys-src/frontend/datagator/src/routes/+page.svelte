@@ -64,14 +64,70 @@
       isThinking = false;
     }
   }
+
+  // database schema: dictionary with the tablename as key and the values are a dictionary containing the columns with their name, type, and nullability
+  let databaseschema = $state<{[tablename: string]: {column: string, type: string, nullable: boolean}[]}>({});
+  let openTables = $state<Set<string>>(new Set());
+
+  async function fetchDatabaseSchema(){
+    try {
+      const response = await fetch('http://localhost:8000/route_database')
+      if(response.ok){
+        databaseschema = await response.json();
+        console.log('Database schema fetched successfully');
+      } else {
+        throw new Error(`Failed to fetch database schema: ${response.status}`);
+      }
+    } catch (error) {
+      console.error('Failed to fetch database schema', error);
+    }
+  }
+
+  function toggleTable(tablename: string){
+    const updated = new Set(openTables);
+    if(updated.has(tablename)){
+      updated.delete(tablename);
+    } else {
+      updated.add(tablename);
+    }
+    openTables = updated;
+  }
+
+  // fetch the Database Schema when the website is created for the first time
+  $effect(() => {
+    fetchDatabaseSchema();
+  })
   
 </script>
 
 
 <div class="grid grid-cols-[2fr_3fr_2fr] gap-6 h-[calc(100vh-3rem)]">
-   <!-- Tree view of data -->
-  <div class="text-white">
-    <h2>Column 1</h2>
+  <!-- Tree view of data-->
+  <!-- First list shows the tables available. Clicking on a table name opens a secondary list of columns in that table with their corresponding type and nullability. -->
+  <div class="h-full flex flex-col bg-[var(--white_background)] rounded-[2rem] p-8 overflow-y-auto">
+    <div class="flex-grow overflow-y-auto pr-1">
+      <h1 class="text-3xl text-(--navy) mb-4"><strong>Tables in Database:</strong></h1>
+      <ul class="list-disc">
+        {#each Object.entries(databaseschema) as table}
+          <!-- button icon changes whether table information is collapsed or not -->
+          <li class="mb-2">
+            <button class="text-2xl text-(--navy) cursor-pointer border-none bg-transparent p-0" onclick={() => toggleTable(table[0])}>
+              {#if !openTables.has(table[0])}➤ <strong>{table[0]}</strong>{/if}
+              {#if openTables.has(table[0])}▼ <strong>{table[0]}</strong>{/if}
+            </button>
+
+            <!-- if the table is opened -> iterate over the table's columns and display them with their information below the table name-->
+            {#if openTables.has(table[0])}
+              <ul class="list-disc pl-12">
+                {#each table[1] as column}
+                  <li class="text-(--navy) text-xl mb-2"> <strong>{column.column}:</strong> {column.type}, {column.nullable ? 'nullable' : 'required'}</li>
+                {/each}
+              </ul>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    </div>
   </div>
   
 <!-- Chat interface -->
