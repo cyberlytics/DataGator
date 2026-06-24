@@ -25,16 +25,17 @@
   })
 
   let userinput = $state('');
-  let chathistory = $state<{sender: string; text: string}[]>([]);
+  let chathistory = $state<{sender: string; text: string; timestamp: string}[]>([]);
   let isThinking = $state(false);
 
   async function sendMessage(message: string){
     /**
      * This function sends the user's message to /route_test and awaits the response.
      * Both the user's message and the orchestrator's response are saved in the chat history.
+     * Auto scrolls to the newest message.
      */
     if(!message.trim()) return; 
-    chathistory.push({sender: 'user', text: message}); 
+    chathistory.push({sender: 'user', text: message, timestamp: new Date().toLocaleTimeString()});
     userinput = ''; // cleanup text field
     scrollToBottom(); //after user message
 
@@ -54,12 +55,13 @@
         throw new Error(result.errors[0].message);
       }
       console.log('Response received:', result.text);
-      chathistory.push({sender: result.sender, text: result.text})
+      chathistory.push({sender: result.sender, text: result.text, timestamp: new Date().toLocaleTimeString()});
       scrollToBottom(); // after response
     }catch(error){
-      console.error('Failed to send Message', error);
-      chathistory.pop(); // remove user message if sending failed
-      userinput = message;
+      // save error message in chat history instead of response
+      console.error('Connection to Orchestrator failed.', error);
+      chathistory.push({sender: 'orchestrator', text: 'There was an error reaching DataGator. Please try again later. We apologize for the inconvenience.', timestamp: new Date().toLocaleTimeString()})
+      scrollToBottom();
     }finally{
       isThinking = false;
     }
@@ -70,6 +72,10 @@
   let openTables = $state<Set<string>>(new Set());
 
   async function fetchDatabaseSchema(){
+    /**
+     * This function connects to /route_database and fetches the database schema (the tables and their columns).
+     * It is used to fill the left column of the page.
+     */
     try {
       const response = await fetch('http://localhost:8000/route_database')
       if(response.ok){
@@ -84,6 +90,10 @@
   }
 
   function toggleTable(tablename: string){
+    /**
+     * This function toggles whether a table is open (column information displayed) or closed (column information collapsed).
+     * It takes the tablename of the table that is supposed to close/open.
+     */
     const updated = new Set(openTables);
     if(updated.has(tablename)){
       updated.delete(tablename);
@@ -106,12 +116,12 @@
   <!-- First list shows the tables available. Clicking on a table name opens a secondary list of columns in that table with their corresponding type and nullability. -->
   <div class="h-full flex flex-col bg-[var(--white_background)] rounded-[2rem] p-8 overflow-y-auto">
     <div class="flex-grow overflow-y-auto pr-1">
-      <h1 class="text-3xl text-(--navy) mb-4"><strong>Tables in Database:</strong></h1>
+      <h1 class="text-2xl text-(--navy) mb-4"><strong>Tables in Database:</strong></h1>
       <ul class="list-disc">
         {#each Object.entries(databaseschema) as table}
           <!-- button icon changes whether table information is collapsed or not -->
           <li class="mb-2">
-            <button class="text-2xl text-(--navy) cursor-pointer border-none bg-transparent p-0" onclick={() => toggleTable(table[0])}>
+            <button class="text-xl text-(--navy) cursor-pointer border-none bg-transparent p-0" onclick={() => toggleTable(table[0])}>
               {#if !openTables.has(table[0])}➤ <strong>{table[0]}</strong>{/if}
               {#if openTables.has(table[0])}▼ <strong>{table[0]}</strong>{/if}
             </button>
@@ -129,18 +139,20 @@
       </ul>
     </div>
   </div>
-  
+
+
 <!-- Chat interface -->
   <div class="h-full flex flex-col bg-[var(--white_background)] rounded-[2rem] p-8 overflow-hidden">
-    <!-- Chat Display -->
+    <!-- Chat Display: chat bubbles on the left and right depending on who sent the message (user vs. DataGator) -->
     <div bind:this={chatContainer} class="flex-grow overflow-y-auto pr-1">
       {#each chathistory as msg}
         <div class={msg.sender ==='user' ? 'flex justify-end mb-2' : 'flex justify-start mb-2'}>
           <div class={msg.sender ==='user' ? 'rounded-2xl px-4 py-2 bg-(--navy) text-(--white_background) max-w-[85%] wrap-break-words' : 'rounded-2xl px-4 py-2 bg-(--light_blue) text-(--white_background) max-w-[85%] wrap-break-words'}>
-            <strong>{msg.sender}</strong><br>
+            <strong>{msg.sender === 'user' ? 'You' : 'DataGator'}</strong><br>
             {msg.text}
           </div>
         </div>
+        <div class={msg.sender ==='user' ? 'flex justify-end mb-2 opacity-50' : 'flex justify-start mb-2 opacity-50'}>{msg.timestamp}</div>
       {/each}
       {#if isThinking}
         <div class="flex justify-start mt-2">
@@ -182,9 +194,10 @@
     </div>
   </div>
 
-  <!-- Data visibility -->
+
+  <!-- Plot Column -->
   <div class="h-full flex flex-col bg-[var(--white_background)] rounded-[2rem] p-8 overflow-y-auto">
-    <h2>Plotly Plots</h2>
+    <h1 class="text-2xl text-(--navy) mb-4"><strong>Plots created by DataGator:</strong></h1>
     <div bind:this={plotDiv}></div>
   </div>
 </div>
