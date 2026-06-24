@@ -16,8 +16,38 @@
   let userinput = $state('');
   let chathistory = $state<{sender: string; text: string}[]>([]);
   let isThinking = $state(false);
+  let menuOpen = $state(false);
+  let darkMode = $state(false);
+  let menuContainer: HTMLElement | undefined = $state();
 
-  async function sendMessage(message: string){
+  function handleClickOutside(e: MouseEvent) {
+    if (menuContainer && !menuContainer.contains(e.target as Node)) {
+      menuOpen = false;
+    }
+  }
+  
+  $effect(() => {
+    if (menuOpen) {
+      document.addEventListener('click', handleClickOutside);
+      return () => document.removeEventListener('click', handleClickOutside);
+    }
+  });
+
+  function toggleDarkMode() {
+    darkMode = !darkMode;
+    if (darkMode) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+    else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+  }
+
+  function toggleMenu() {
+    menuOpen = !menuOpen;
+  }
+
+  async function sendMessage(message: string) {
     /**
      * This function sends the user's message to /route_test and awaits the response.
      * Both the user's message and the orchestrator's response are saved in the chat history.
@@ -82,11 +112,38 @@
     </div>
 
     <!-- User Text Input Field -->
-    <div class="flex items-end border-4 border-[var(--light_blue)] rounded-[1.5rem] py-3 px-5 gap-4">
-      <button class="text-2xl text-[var(--navy)] cursor-pointer border-none bg-transparent p-0 mb-1">
+    <div bind:this={menuContainer} class="flex items-end border-4 border-[var(--light_blue)] rounded-[1.5rem] py-3 px-5 gap-4 relative">
+      <button 
+        class="text-2xl text-[var(--navy)] cursor-pointer border-none bg-transparent p-0 mb-1 relative"
+        onclick={toggleMenu}
+      >
       ☰
       </button>
 
+      <!-- Dropdown Menu -->
+      {#if menuOpen}
+        <div class="absolute bottom-full left-0 mb-2 w-64 bg-[var(--white_background)] border-2 border-[var(--light_blue)] rounded-2xl shadow-lg z-50 p-6">
+          <!-- Menu Item: Dark Mode Toggle -->
+          <div class="flex items-center justify-between">
+            <span class="text-[var(--navy)] font-medium text-lg">Dark Mode</span>
+            <!-- Toggle Switch -->
+            <button
+              onclick={() => toggleDarkMode()}
+              title="Toggle dark mode"
+              class={`relative inline-flex w-14 h-8 rounded-full transition-colors ${
+                darkMode ? 'bg-[var(--think-orange)]' : 'bg-[var(--light_blue)]'
+              }`}
+            >
+              <span
+                class={`absolute top-1 left-1 w-6 h-6 bg-white rounded-full transition-transform ${
+                  darkMode ? 'translate-x-6' : 'translate-x-0'
+                }`}
+              ></span>
+            </button>
+          </div>
+        </div>
+      {/if}
+      
       <!-- Input text field recalculates size whenever text gets written (through oninput); pressing Enter also sends the message-->
       <textarea 
         placeholder="Write a message..." 
@@ -114,7 +171,9 @@
 
   <!-- Data visibility -->
   <div class="flex flex-col bg-[var(--white_background)] rounded-[2rem] p-8">
-    <h2>Plotly Plots</h2>
+    <div class="text-white">
+      <h2>Plotly Plots</h2>
+    </div>
     <div bind:this={plotDiv}></div>
   </div>
 </div>
