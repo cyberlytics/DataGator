@@ -226,6 +226,19 @@ Where $I$ is the raw LLM input string, $V$ is the set of valid column keys extra
 
 \subsection{Data Tier}
 
+Since the system should answer based on text requests, a structured data source is required. For this reason, the Kaggle dataset Uber SQL Database was selected (https://www.kaggle.com/datasets/rockyt07/uber-sql-database). It is a synthetic relational database that represents the main processes of a ride-sharing platform similar to Uber or Lyft.
+The dataset contains multiple connected tables such as users, drivers, riders, locations, trips, payments, reviews, and cancellations. These tables are linked through primary keys and foreign keys, which makes it possible to combine information from different entities in a consistent way. Because of this structure, the dataset is suitable for SQL queries, entity-relationship modeling, and analytical tasks.
+
+A central table in the dataset is the trips table. It connects riders, drivers, pickup and dropoff locations, and also stores trip-related information such as request time, start time, completion time, status, distance, duration, base fare, surge multiplier, total fare, and payment method. This is useful because many realistic user questions can be answered by joining trip data with user, driver, payment, or location data.
+The locations table also adds important context, since it contains zone names, cities, coordinates, and location types such as residential, commercial, airport, or transit hub. This allows the system not only to retrieve raw trip information, but also to answer questions with some spatial and semantic context. In addition, the payments, reviews, and cancellations tables make it possible to analyze financial transactions, user feedback, and failed ride events.
+
+To store the data, a PostgreSQL database is used in the project. Based on the provided PostgreSQL Docker image, the database container is started together with the other project containers by using docker compose. During the startup process, the provided schema.sql script is executed automatically, so that the database schema and the initial dataset are created directly when the container starts.
+
+The communication with the database is handled by the sql-mcp-server. This component is implemented as another instance of the FastMCP class and provides the functions needed by the orchestrator and the LLM to access the database. In this way, the database part is separated from the main orchestration logic, which makes the whole system easier to structure and maintain.
+
+The process works as follows. When the LLM decides that information from the database is needed, it creates a request and sends it to the orchestrator. The orchestrator forwards this request through the FastMCP network to the SQL MCP server, where the incoming request is received as a string and then translated into SQL code.
+After that, the Python library psycopg2 is used to establish a connection to the PostgreSQL database and create a cursor for query execution. The SQL query is executed, the returned rows are processed, and the result is transformed into JSON format. Finally, this JSON response is sent back to the orchestrator through FastMCP as a string, so that it can be used again by the higher-level system components.
+
 \subsubsection{Redis Storage}
 
 To complement the persistent PostgreSQL storage layer without violating cloud-native statelessness principles, an ephemeral in-memory cache is deployed utilizing an alpine-based Redis instance~\cite{redis_docs}. This service acts as a transient data bypass channel, separating the heavy query payload transmission from the LLM orchestration loop.
