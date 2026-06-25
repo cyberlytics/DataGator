@@ -4,7 +4,16 @@ import { playwright } from '@vitest/browser-playwright';
 import { sveltekit } from '@sveltejs/kit/vite';
 
 export default defineConfig({
+	server: {
+		watch: {
+			usePolling: true,
+		},
+		host: '0.0.0.0',
+		port: 5173,
+	},
+
 	plugins: [tailwindcss(), sveltekit()],
+	
 	test: {
 		expect: { requireAssertions: true },
 		projects: [
@@ -21,7 +30,6 @@ export default defineConfig({
 					exclude: ['src/lib/server/**']
 				}
 			},
-
 			{
 				extends: './vite.config.ts',
 				test: {

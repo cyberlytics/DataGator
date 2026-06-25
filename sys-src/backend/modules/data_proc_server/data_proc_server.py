@@ -1,9 +1,13 @@
+import os
+import redis
 import json
-
 import uvicorn
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
-from modules.data_proc_server.utils.charts import ChartConfig, get_plotly_json
+from modules.data_proc_server.utils.charts import ChartConfig, get_fig, validate_args
+
+REDIS_HOST = os.getenv("REDIS_HOST", "redis")
+redis_client = redis.Redis(host=REDIS_HOST, port=6379, decode_responses=True)
 
 mcp = FastMCP(
     "DataProcServer",
@@ -17,32 +21,44 @@ app = mcp.sse_app()
 
 @mcp.tool()
 def create_chart(
-    chart_type: str, title: str, x_series: str, y_series: str, data_json: str = None
+    chart_type: str, title: str, query_result_id: str, x_axis: str, y_axis: str | None = None,
 ) -> str:
     """
     Generates an interactive plotly chart.
 
     Args:
-        chart_type (str): currently, only 'bar' is supported.
+        chart_type (str): Available chart types: "bar", "line", "scatter", "hist".
         title (str):  The title of the chart.
-        x_series (str): The name column name of the data for the x-axis.
-        y_series (str): The name column name of the data for the y-axis.
-        data_json (str): LEAVE THIS BLANK. The system will inject the data.
+        query_result_id (str): The ID of the query result to visualize.
+        x_axis (str): The column name of the data for the x-axis.
+        y_axis (str): The column name of the data for the y-axis (None for histogram).
 
     Returns:
         str: Plotly json containing the chart info.
     """
+    data = redis_client.get(f"query_result:{query_result_id}")
+    if data is None:
+        raise ValueError(f"No data found for query_result_id: {query_result_id}")
+    elif isinstance(data, str):
+        data = json.loads(data)
+    elif isinstance(data, list):
+        data = data
+    
     chart_config = ChartConfig(
-        chart_type=chart_type,
+        chart_type=chart_type.strip().lower(),
         title=title,
-        x_series=x_series,
-        y_series=y_series,
-        data=json.loads(data_json),
+        x_axis=x_axis,
+        y_axis=y_axis,
+        data=data,
     )
-    fig = get_plotly_json(chart_config)
-    return fig
+    valid_config = validate_args(chart_config)
+    x_series = [d[x_axis] for d in valid_config.data]
+    y_series = [d[y_axis] for d in valid_config.data]
+    fig = get_fig(valid_config, x_series, y_series)
+    fig.update_layout(title=dict(text=title))
+    return fig.to_json()
 
 
 if __name__ == "__main__":
-    uvicorn.run(mcp.sse_app(), host="0.0.0.0", port=8001)
+    uvicorn.run(app, host="0.0.0.0", port=8001)
     # mcp.run(transport="sse")

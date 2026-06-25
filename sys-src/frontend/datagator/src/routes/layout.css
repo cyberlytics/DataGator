@@ -2,15 +2,31 @@
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
 
+/*loosely based on this color scheme: https://colorhunt.co/palette/1a3263547792fab95be8e2db*/
+
 :root {
-  --navy: #1a3263;
-  --white_background: #e8e2db;
+  --navy: #1A3263;
+  --white_background: #EEEEEE;
   --light_blue: #547792;
+  --think-orange: #FAB95B; 
+  --outer_column: #EEEEEEF2; /*EEEEEE with 95% opacity*/
+  --border_color: #CCCCCC;
 }
 
-/*Based on this color scheme: https://colorhunt.co/palette/1a3263547792fab95be8e2db*/
+[data-theme="dark"] {
+  --white_background: #1a1a2e;
+  --navy: #e0e0e0;    
+  --light_blue: #a0c0d9;
+  --outer_column: #0f0f1e; /*1a1a2e with 95% opacity*/
+  --border_color: #2a2a45;
+}
+
+[data-theme="dark"] body {
+  background-color: #0f0f1e;
+}
+
 body {
   background-color: var(--navy);
-  padding: 1.5rem;
+  padding: 0;
   margin: 0;
 }

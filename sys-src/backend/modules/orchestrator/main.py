@@ -61,6 +61,11 @@ MCP_SERVER = {
 
 DYNAMIC_TOOL_REGISTRY: Dict[str, str] = {}
 
+CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+PROMPT_PATH = os.path.join(CURRENT_DIR, "system-prompt.txt")
+with open(PROMPT_PATH, "r", encoding="utf-8") as f:
+    SYSTEM_PROMPT = f.read()
+
 
 class AgentState(TypedDict):
     """
@@ -92,6 +97,7 @@ async def fetch_tools() -> List[Dict[str, Any]]:
                 async with ClientSession(read_stream, write_stream) as session:
                     await session.initialize()
                     mcp_response = await session.list_tools()
+                    logger.info(f"Available tools from '{server_id}': {[t.name for t in mcp_response.tools]}")
                     for tool in mcp_response.tools:
                         local_registry_update[tool.name] = url
                         tools.append(
@@ -131,7 +137,7 @@ async def execute_mcp_tool(tool_name: str, arguments: dict) -> str:
         return f"Error: {error_msg}"
 
     try:
-        logger.info(f"Executing tool '{tool_name}' via MCP server at {url}")
+        logger.info(f"Executing tool '{tool_name}' via MCP server at {url} with args: {arguments}")
         async with sse_client(url) as (read_stream, write_stream):
             async with ClientSession(read_stream, write_stream) as session:
                 await session.initialize()
@@ -143,7 +149,7 @@ async def execute_mcp_tool(tool_name: str, arguments: dict) -> str:
                         if hasattr(content, "text")
                     ]
                 )
-                logger.info(f"Successfully executed tool '{tool_name}'")
+                logger.info(f"Successfully executed tool '{tool_name}'. Result: {text_response}")
                 return text_response
 
     except Exception as e:
@@ -170,11 +176,14 @@ async def llm_node(state: AgentState) -> Dict[str, List[AIMessage]]:
     raw_tools = await fetch_tools()
     if not raw_tools:
         logger.warning("No tools available for the LLM in this turn.")
-
+    
+    trimmed_messages = state["messages"][-5:]  # Keep only the last 5 messages for context
+    logger.info(f"LLM node received messages: {trimmed_messages}")
     try:
         logger.info("Invoking LLM handler...")
         ai_message = llm_service.generate_response(
-            messages=state["messages"],
+            messages=trimmed_messages,
+            system_prompt=SYSTEM_PROMPT,
             tools=raw_tools if raw_tools else None
         )
         return {"messages": [ai_message]}
@@ -341,6 +350,29 @@ async def route_message_test(message: IncomingMessage) -> Dict[str, str]:
     except Exception as e:
         logger.exception("Failed to fetch tools inside the test endpoint")
         raise HTTPException(status_code=500, detail="Failed to retrieve available tools.")
+
+
+@app.get("/route_database")
+async def route_fetch_database() -> Dict[str, List[Dict[str, Any]]]:
+    """
+    Endpoint that gets the database schema from the sql mcp server.
+    Calls fetch_tools() to update DYNAMIC_TOOL_REGISTRY.
+
+    Returns:
+        Dict[str, List[Dict[str, Any]]]: A dictionary containing the table names as keys,
+                              and a list of column dictionaries as values,
+                              which contain the column name, type, and nullability.
+    """
+    logger.info("Received request to fetch database schema.")
+    _ = await fetch_tools()
+    try:
+        result = await execute_mcp_tool("get_schema", {})
+        database = json.loads(result)
+        logger.info("Database schema successfully fetched.")
+        return database
+    except Exception as e:
+        logger.exception("Failed to fetch database schema")
+        raise HTTPException(status_code=500, detail="Failed to fetch database schema from sql mcp server.")
 
 
 # ------------------------- Main -------------------------

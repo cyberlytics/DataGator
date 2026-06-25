@@ -17,4 +17,4 @@ RUN rm -rf .venv && uv sync --package sql-mcp-server
 EXPOSE 8002
 
 # (7)
-CMD ["uv", "run", "--", "python", "modules/sql_mcp_server/sql_mcp_server.py"]
+CMD ["uv", "run", "--", "python", "-m", "uvicorn", "modules.sql_mcp_server.sql_mcp_server:app", "--host", "0.0.0.0", "--port", "8002"]
