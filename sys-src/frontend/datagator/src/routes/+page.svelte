@@ -31,8 +31,8 @@
   let menuOpen = $state(false);
   let darkMode = $state(false);
   let menuContainer: HTMLElement | undefined = $state();
-  let showLeftColumm = true;
-  let showRightColumn = true;
+  let showLeftColumm = $state(true);
+  let showRightColumn = $state(true);
 
   function togggleLeftColumn() {
     showLeftColumm = !showLeftColumm;
@@ -155,10 +155,10 @@
 </script>
 
 
-<div class="grid grid-cols-[2fr_3fr_2fr] gap-6 h-[calc(100vh-3rem)]">
+<div class="grid grid-cols-[2fr_3fr_2fr] h-screen overflow-hidden">
   <!-- Tree view of data-->
   <!-- First list shows the tables available. Clicking on a table name opens a secondary list of columns in that table with their corresponding type and nullability. -->
-  <div class="h-full flex flex-col bg-[var(--white_background)] rounded-[2rem] p-8 overflow-y-auto">
+  <div class="h-full flex flex-col bg-[var(--outer_column)] p-8 overflow-y-auto border-[var(--border_color)]">
     <div class="flex-grow overflow-y-auto pr-1">
       <h1 class="text-2xl text-(--navy) mb-4"><strong>Tables in Database:</strong></h1>
       <!-- Display Error message if the database has no connetion. -->
@@ -193,7 +193,7 @@
 
 
 <!-- Chat interface -->
-  <div class="h-full flex flex-col bg-[var(--white_background)] rounded-[2rem] p-8 overflow-hidden">
+  <div class="h-full flex flex-col bg-[var(--white_background)] p-8 overflow-hidden border-x-2 border-[var(--border_color)]">
     <!-- Chat Display: chat bubbles on the left and right depending on who sent the message (user vs. DataGator) -->
     <div bind:this={chatContainer} class="flex-grow overflow-y-auto pr-1">
       {#each chathistory as msg}
@@ -283,7 +283,7 @@
 
 
   <!-- Plot Column -->
-  <div class="h-full flex flex-col bg-[var(--white_background)] rounded-[2rem] p-8 overflow-y-auto">
+  <div class="h-full flex flex-col bg-[var(--outer_column)] p-8 overflow-y-auto">
     <h1 class="text-2xl text-(--navy) mb-4"><strong>Plots created by DataGator:</strong></h1>
     <div bind:this={plotDiv}></div>
   </div>
