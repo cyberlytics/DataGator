@@ -246,11 +246,11 @@ Expanding upon these advancements, we aim to build a lightweight, user-friendly 
 Furthermore, DataGator focuses on scalability, extensibility, and interoperability by implementing an MCP architecture.
 
 \section{Architectural Goals} % \textbar{} \textquote{Architekturziele}}
-The structural design of the system is guided by several core architectural goals, technical preconditions, and non-functional requirements:
+The desing should cover core architectural goals, technical preconditions, and non-functional requirements:
 
 \begin{itemize}
 	\item \textbf{System Context:} The user interacts only with the GUI, which is connected to the backend.
-    \item \textbf{Quality and Non-Functional Requirements:} The primary objectives are to ensure high modularity and scalability. The user should interact only with a user-friendly interface, while complex processes take place behind the scenes in the backend.
+    \item \textbf{Quality and Non-Functional Requirements:} Modularity and scalability are important goals. The user should interact only with a user-friendly interface, while the core logic runs in the background.
     \item \textbf{Technical Preconditions:} The entire system should be able to run on a PC with up-to-date hardware, which includes a dedicated graphics card for running the LLM.
     \item \textbf{Implementation Technologies:} The frontend is written using SvelteKit, while the backend is built on Python. 
 \end{itemize}
@@ -258,7 +258,7 @@ The structural design of the system is guided by several core architectural goal
 \section{Architecture of DataGator}
 
 \subsection{Overall System} %\textbar{} \textquote{Gesamtsystem}}
-To ensure modularity and scalability, the entire architecture is containerized using Docker Compose, distributing system responsibilities across six distinct containers: one each for the GUI, the orchestrator, the LLM, the SQL MCP server, the database, and the DataVis MCP server. At the highest level is the GUI, which receives user requests and sends them to the orchestrator. The orchestrator acts as the central coordinator: it receives requests and responses from the GUI, the LLM, and the MCP servers, determines the appropriate destination for the data, and routes it accordingly. At the lowest level are the MCP servers. One is responsible for executing SQL SELECT queries from the LLM and sending the resulting data back to the LLM via the orchestrator. The DataVis MCP server, on the other hand, receives data and generates the corresponding visual charts. Figure \ref{fig:datagatorarchitecturelogos} shows the overall system architecture.
+Docker and Docker Compose are used to ensure modularity and scalability. This allows to distribute system responsibilities across six distinct containers: one each for the GUI, the orchestrator, the LLM, the SQL MCP server, the database, and the DataVis MCP server. At the highest level is the GUI, which receives user requests and sends them to the orchestrator. The orchestrator acts as the central coordinator: it receives requests from the GUI, the LLM, and the MCP servers, determines the destination for the data, and routes it accordingly. At the lowest level are the MCP servers. One is responsible for executing SQL SELECT queries from the LLM and sending the resulting data back to the LLM via the orchestrator. The DataVis MCP server, on the other hand, receives data and generates the corresponding visual charts. Figure \ref{fig:datagatorarchitecturelogos} shows the overall system architecture.
 
 \begin{figure*}[hb]
 	\centering
