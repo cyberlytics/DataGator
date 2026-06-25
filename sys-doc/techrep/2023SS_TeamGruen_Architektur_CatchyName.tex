@@ -88,7 +88,7 @@
 }
 @online{languagetool,
     author = {{LanguageTooler GmbH}},
-    title  = {{LangueTool}},
+    title  = {{LanguageTool}},
     url    = {https://languagetool.org/overleaf}
 }
 @online{overleaf,
@@ -128,8 +128,8 @@
 In this report, we present DataGator, an autonomous, containerized data science system designed to bridge the gap between complex relational databases and non-technical business users. 
 DataGator serves as a conversational interface that enables users to analyze data just by asking questions in natural language.
 The agent operates through a modular workflow: it autonomously discovers database schemas, generates precise SQL queries, and invokes visualization templates to present analytical insights.
-By leveraging the Model Context Protocol, the system establishes a standardized, bi-directional communication framework between a large language model and a suite of specialized microservices. 
-DataGator is designed as a containerized microservice-architecture to isolate core functionalities—such as SQL query generation and data visualization—into distinct execution environments. By implementing these cloud-native design principles, DataGator presents a scalable and easy-to-deploy AI assistant.
+By leveraging the Model Context Protocol, the system establishes a standardized, bidirectional communication framework between a large language model and a suite of specialized microservices. 
+DataGator is designed as a containerized microservice architecture to isolate core functionalities—such as SQL query generation and data visualization—into distinct execution environments. By implementing these cloud-native design principles, DataGator presents a scalable and easy-to-deploy AI assistant.
 \end{abstract}
 
 % A list of IEEE Computer Society appoved keywords can be obtained at
@@ -176,17 +176,13 @@ The structural design of the system is guided by several core architectural goal
 	\item \textbf{System Context:} The user interacts only with the GUI, which is connected to the backend.
     \item \textbf{Quality and Non-Functional Requirements:} The primary objectives are to ensure high modularity and scalability. The user should interact only with a user-friendly interface, while complex processes take place behind the scenes in the backend.
     \item \textbf{Technical Preconditions:} The entire system should be able to run on a PC with up-to-date hardware, which includes a dedicated graphics card for running the LLM.
-    \item \textbf{Implementation Technologies:} The front end is written using SvelteKit, while the back end is built on Python. 
+    \item \textbf{Implementation Technologies:} The frontend is written using SvelteKit, while the backend is built on Python. 
 \end{itemize}
 
 \section{Architecture of DataGator}
 
 \subsection{Overall System} %\textbar{} \textquote{Gesamtsystem}}
-To ensure modularity and scalability, the entire architecture is containerized using Docker Compose, distributing system responsibilities across six distinct containers: one each for the GUI, the orchestrator, the LLM, the SQL-MCP server, the database, and the DataVis-MCP server. At the highest level is the GUI, which receives user requests and sends them to the orchestrator. The orchestrator acts as the central coordinator: it receives requests and responses from the GUI, the LLM, and the MCP servers, determines the appropriate destination for the data, and routes it accordingly. At the lowest level are the MCP servers. One is responsible for executing SQL SELECT queries from the LLM and sending the resulting data back to the LLM via the orchestrator. The DataVis-MCP server, on the other hand, receives data and generates the corresponding visual charts.
-
-(2) a visualization of the functional structure at top level including relationships (\textquote{Grobe Zerlegung}), thus, gives an overview on modules, frameworks, and middleware.
-
-In discussions of multi-tier architecture, layer is often used interchangeably -- and mistakenly -- for tier. They aren't the same. A \textquote{layer} refers to a functional division of the software, but a \textquote{tier} refers to a functional division of the software that runs on infrastructure separate from the other divisions. The Contacts app on your phone, for example, is a three-layer application, but a single-tier application, because all three layers run on your phone.
+To ensure modularity and scalability, the entire architecture is containerized using Docker Compose, distributing system responsibilities across six distinct containers: one each for the GUI, the orchestrator, the LLM, the SQL MCP server, the database, and the DataVis MCP server. At the highest level is the GUI, which receives user requests and sends them to the orchestrator. The orchestrator acts as the central coordinator: it receives requests and responses from the GUI, the LLM, and the MCP servers, determines the appropriate destination for the data, and routes it accordingly. At the lowest level are the MCP servers. One is responsible for executing SQL SELECT queries from the LLM and sending the resulting data back to the LLM via the orchestrator. The DataVis MCP server, on the other hand, receives data and generates the corresponding visual charts.
 
 In discussions concerning multi-tier architecture, the term \textquote{layer} is frequently misused interchangeably with \textquote{tier}, despite their distinct meanings. A layer denotes a functional partition within the software, whereas a tier signifies a functional division that operates on separate infrastructure from other divisions/tiers. For instance, the Camera app or Settings app on your phone exemplifies a three-layer application but remains a single-tier application since all three layers run on your phone.
 
@@ -213,9 +209,9 @@ The orchestrator serves as the central coordinator of the system. Implemented as
 
 Upon initialization, it loads the MCP server addresses from the Docker Compose environment and instantiates an \texttt{LLMHandler} object to manage communication with the LLM. If the orchestrator is executed outside a Docker environment, predefined localhost addresses are assigned as fallbacks. Communication with the MCP servers is handled via Server-Sent Events (SSE). Additionally, the system configures logging and compiles the LangGraph execution plan during startup. This compilation defines the state graph's nodes and edges, establishing the routing logic. Consequently, network traffic is systematically routed back to the LLM after initialization or tool execution. The LLM's responses are evaluated to determine whether further tool invocations are required or if the generated text should be forwarded directly to the GUI as the final output.
 
-The LLMHandler uses LangChain's Ollama integration to communicate with the LLM. The class contains two core functions: The standard and synchronus function returns the LLM's complete response in one return variable. The second function, currently unused, is a stream function that could stream the response token by token to the orchestrator or the frontend.
+The LLMHandler uses LangChain's Ollama integration to communicate with the LLM. The class contains two core functions: The standard and synchronous function returns the LLM's complete response in one return variable. The second function, currently unused, is a stream function that could stream the response token by token to the orchestrator or the frontend.
 
-Incoming user requests are processed by the FastAPI \texttt{/route} endpoint. Prior to forwarding the payload to the LLM, the orchestrator dynamically discovers the available tools from the MCP servers. This ensures the LLM is always up to date. For each tool, the system loads its name, description, and input schema. This discovery process is executed new for every incoming request. This design enables the orchestrator to adapt flexibly to MCP server interface changes.
+Incoming user requests are processed by the FastAPI \texttt{/route} endpoint. Prior to forwarding the payload to the LLM, the orchestrator dynamically discovers the available tools from the MCP servers. This ensures the LLM is always up to date. For each tool, the system loads its name, description, and input schema. This discovery process is executed anew for every incoming request. This design enables the orchestrator to adapt flexibly to MCP server interface changes.
 
 To establish the correct operational context, the raw user message and tool schemas are not sufficient on their own. The model must explicitly be instructed to utilize the provided tools. Therefore, a \texttt{SystemMessage} is prepended to the payload, providing these instructions to the model. The actual user query is then appended as a \texttt{HumanMessage}.
 
@@ -259,12 +255,12 @@ The dataset contains multiple connected tables such as users, drivers, riders, l
 A central table in the dataset is the trips table. It connects riders, drivers, pickup and dropoff locations, and also stores trip-related information such as request time, start time, completion time, status, distance, duration, base fare, surge multiplier, total fare, and payment method. This is useful because many realistic user questions can be answered by joining trip data with user, driver, payment, or location data.
 The locations table also adds important context, since it contains zone names, cities, coordinates, and location types such as residential, commercial, airport, or transit hub. This allows the system not only to retrieve raw trip information, but also to answer questions with some spatial and semantic context. In addition, the payments, reviews, and cancellations tables make it possible to analyze financial transactions, user feedback, and failed ride events.
 
-To store the data, a PostgreSQL database is used in the project. Based on the provided PostgreSQL Docker image, the database container is started together with the other project containers by using docker compose. During the startup process, the provided schema.sql script is executed automatically, so that the database schema and the initial dataset are created directly when the container starts.
+To store the data, a PostgreSQL database is used in the project. Based on the provided PostgreSQL Docker image, the database container is started together with the other project containers by using Docker Compose. During the startup process, the provided \texttt{schema.sql} script is executed automatically, so that the database schema and the initial dataset are created directly when the container starts.
 
-The communication with the database is handled by the sql-mcp-server. This component is implemented as another instance of the FastMCP class and provides the functions needed by the orchestrator and the LLM to access the database. In this way, the database part is separated from the main orchestration logic, which makes the whole system easier to structure and maintain.
+The communication with the database is handled by the SQL MCP server. This component is implemented as another instance of the FastMCP class and provides the functions needed by the orchestrator and the LLM to access the database. In this way, the database part is separated from the main orchestration logic, which makes the whole system easier to structure and maintain.
 
 The process works as follows. When the LLM decides that information from the database is needed, it creates a request and sends it to the orchestrator. The orchestrator forwards this request through the FastMCP network to the SQL MCP server, where the incoming request is received as a string and then translated into SQL code.
-After that, the Python library psycopg2 is used to establish a connection to the PostgreSQL database and create a cursor for query execution. The SQL query is executed, the returned rows are processed, and the result is transformed into JSON format. Finally, this JSON response is sent back to the orchestrator through FastMCP as a string, so that it can be used again by the higher-level system components.
+After that, the Python library \texttt{psycopg2} is used to establish a connection to the PostgreSQL database and create a cursor for query execution. The SQL query is executed, the returned rows are processed, and the result is transformed into JSON format. Finally, this JSON response is sent back to the orchestrator through FastMCP as a string, so that it can be used again by the higher-level system components.
 
 \subsubsection{Redis Storage}
 
@@ -277,12 +273,6 @@ The cache operates according to the following principles:
 \end{enumerate}
 
 By strictly bounding the dataset's lifecycle to this transient memory window, the cache prevents long-term storage overhead while ensuring that the primary data tier remains unburdened by repetitive downstream visualization reads.
-
-\subsection{Optional: Infrastructure and Deployment \textbar{} Distribution Perspective \textbar{} \textquote{Verteilungssicht}}
-Provides (1) information about configuration, exact software versions, SBOM, DevOps, Cloud, AWS, and others.
-Should add (2) security-related considerations or disclaimers.
-Could include (3) a software bill of materials (SBOM), at least for the major libraries or frameworks.
-
 
 \section{Discussion}
 
