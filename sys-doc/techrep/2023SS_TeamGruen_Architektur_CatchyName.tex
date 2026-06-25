@@ -101,6 +101,7 @@
 \usepackage{fontawesome} % i.a., \faWarning{}
 \usepackage{relsize}     % i.a., \textsmaller{...}
 \usepackage{lipsum}      % for blindtext
+\usepackage{graphicx}
 
 % ======================================================================
 
@@ -149,15 +150,14 @@ DataGator aims to democratize data analysis by creating a user-friendly web appl
 that allows users to interact with their data using natural language only.
 By leveraging the power of large language models (LLMs), the system enables users 
 to ask questions about their data and receive insights without needing to write code, 
-understand query languages or click through complex dashboards. On top of textual responses, 
+understand query languages, or click through complex dashboards. On top of textual responses, 
 the application provides visualizations to help users quickly grasp trends and insights.
 
 This functionality is achieved by an agentic architecture, where the system can autonomously 
 determine the necessary steps to answer a user's query. 
 The agent performs actions such as generating and executing 
-SQL queries, using tools to understand the database schema and creating suitable visualizations.
-Model Context Protocol (MCP) is leveraged to structure the interaction between the user, the agent, and the tools,
-ensuring a seamless and efficient data analysis experience.
+SQL queries, using tools to understand the database schema, and creating suitable visualizations.
+Model Context Protocol (MCP) is leveraged to structure the interaction between the user, the agent, and the tools, ensuring a seamless and efficient data analysis experience.
 
 \section{Related Work}
 Recent research in LLM-based data analysis focuses on bridging the gap between natural language and structured insights through specialized architectures. 
@@ -166,8 +166,8 @@ while Talk2Data~\cite{awad2025multimodalconversationalagenttabular} utilizes a m
 LLM4Vis~\cite{kwon2023efficient} further automates the process by using sequential prompting to handle the entire pipeline from goal-setting to visualization interpretation,
 and VizGen~\cite{fernando2025vizgendataexplorationvisualization} employs a multi-agent framework to synthesize data facts with external web context for enriched explanations. 
 These systems collectively transition from simple text-to-SQL tasks toward autonomous, multi-turn, and multimodal analytical agents.
-Expanding upon these advancements, we aim to build a lightweight, user-friendly application optimized to achieve high performance even with smaller language models (e.g. 4B parameters). 
-Furthermore, DataGator focuses on scalability, extensibility and interoperability by implementing an MCP architecture.
+Expanding upon these advancements, we aim to build a lightweight, user-friendly application optimized to achieve high performance even with smaller language models (e.g., 4B parameters). 
+Furthermore, DataGator focuses on scalability, extensibility, and interoperability by implementing an MCP architecture.
 
 \section{Architectural Goals} % \textbar{} \textquote{Architekturziele}}
 The structural design of the system is guided by several core architectural goals, technical preconditions, and non-functional requirements:
@@ -182,21 +182,29 @@ The structural design of the system is guided by several core architectural goal
 \section{Architecture of DataGator}
 
 \subsection{Overall System} %\textbar{} \textquote{Gesamtsystem}}
-To ensure modularity and scalability, the entire architecture is containerized using Docker Compose, distributing system responsibilities across six distinct containers: one each for the GUI, the orchestrator, the LLM, the SQL MCP server, the database, and the DataVis MCP server. At the highest level is the GUI, which receives user requests and sends them to the orchestrator. The orchestrator acts as the central coordinator: it receives requests and responses from the GUI, the LLM, and the MCP servers, determines the appropriate destination for the data, and routes it accordingly. At the lowest level are the MCP servers. One is responsible for executing SQL SELECT queries from the LLM and sending the resulting data back to the LLM via the orchestrator. The DataVis MCP server, on the other hand, receives data and generates the corresponding visual charts.
+To ensure modularity and scalability, the entire architecture is containerized using Docker Compose, distributing system responsibilities across six distinct containers: one each for the GUI, the orchestrator, the LLM, the SQL MCP server, the database, and the DataVis MCP server. At the highest level is the GUI, which receives user requests and sends them to the orchestrator. The orchestrator acts as the central coordinator: it receives requests and responses from the GUI, the LLM, and the MCP servers, determines the appropriate destination for the data, and routes it accordingly. At the lowest level are the MCP servers. One is responsible for executing SQL SELECT queries from the LLM and sending the resulting data back to the LLM via the orchestrator. The DataVis MCP server, on the other hand, receives data and generates the corresponding visual charts. Figure \ref{fig:datagatorarchitecturelogos} shows the overall system architecture.
+
+\begin{figure*}[hb]
+	\centering
+	\includegraphics[width=0.75\linewidth]{DataGator_Architecture_Logos}
+	\caption{Overview of the Architecture of DataGator}
+	\label{fig:datagatorarchitecturelogos}
+\end{figure*}
+
 
 \subsection{Presentation Tier}
-The DataGator frontend is built using SvelteKit and consists of exactly one main page. This page is split into three distinct columns, each serving a specific purpose: the tree view of the data, the chat window, and the chart window. The columns on the left and right sides are collapsible.
+The DataGator frontend is built using SvelteKit and consists of exactly one main page. This page is split into three distinct columns, each serving a specific purpose: the tree view of the data, the chat window, and the chart window. The columns on the left and right sides are collapsible. The main page can be seen in Figure \ref{fig:datagatorscreenshot}.
 
-The left column shows a tree view of the database and allows the user to click through and view the data structure (i.e. the tables, their columns and their data types) directly without having to interact with the chat window, which occupies the central column. 
+The left column shows a tree view of the database and allows the user to click through and view the data structure (i.e., the tables, their columns, and their data types) directly without having to interact with the chat window, which occupies the central column. 
 
-The chat window has a simple text input located at the bottom where the user can enter their prompt and either press the send button or the \emph{Enter} key to send it. The input box expands upwards when the message gets longer, up to a maximum of four lines of text. If the message is even longer, the size stays the same and the user can instead scroll through their input text. The user's message appears in a chat bubble on the right half of the chat window after sending. While awaiting a response from the backend, the chat window displays an amber loading message: \textit{DataGator is thinking...}, which disappears when the reply gets displayed in an incoming chat bubble. The answer bubbles appear on the left half of the window and are colored a light blue. The replies from DataGator are sent in markdown format and are then parsed into HTML to be displayed in the bubbles. The chat bubbles adjust their size dynamically to their content. In addition, below each bubble the time at which the message was sent is displayed.
+The chat window has a simple text input located at the bottom where the user can enter their prompt and either press the send button or the \emph{Enter} key to send it. The input box expands upwards when the message gets longer, up to a maximum of four lines of text. If the message is even longer, the size stays the same, and the user can instead scroll through their input text. The user's message appears in a chat bubble on the right half of the chat window after sending. While awaiting a response from the backend, the chat window displays an amber loading message: \textit{DataGator is thinking...}, which disappears when the reply gets displayed in an incoming chat bubble. The answer bubbles appear on the left half of the window and are colored a light blue. The replies from DataGator are sent in markdown format and are then parsed into HTML to be displayed in the bubbles. The chat bubbles adjust their size dynamically according to their content. In addition, below each bubble, the time at which the message was sent is displayed.
 
-The chart window displays plots that are created by DataGator. They are displayed using Plotly~\cite{plotly} and therefore support standard interactive functions provided by the library like \emph{Downloading as PNG}, \emph{Zooming}, \emph{Panning}, and selecting specific parts of the chart. 
+The chart window displays plots that are created by DataGator. They are displayed using Plotly~\cite{plotly} and therefore support standard interactive functions provided by the library, like \emph{Downloading as PNG}, \emph{Zooming}, \emph{Panning}, and selecting specific parts of the chart. 
 
 To the left of the input field, a settings button opens a menu that allows the user to toggle between light and dark mode. 
 
-Some of the colors in the light mode (like the border of the chat input) are inspired by a color scheme designed by \emph{Color Hunt}~\cite{colors}. In total, the colors picked for the light mode are: Navy (\#1A3263), three Grayscale Tones (\#EEEEEE, \#EEEEEEF2 and \#CCCCCC), Light Blue (\#547792) and Amber (\#FAB95B).
-For the dark mode, the colors are a light gray (\#e0e0e0), three shades of Dark Blue (\#1A1A2E, \#0F0F1E and \#2A2A45), Light Blue (\#A0C0D9) and Amber (\#FAB95B).
+Some of the colors in the light mode (like the border of the chat input) are inspired by a color scheme designed by \emph{Color Hunt}~\cite{colors}. In total, the colors picked for the light mode are: Navy (\#1A3263), three Grayscale Tones (\#EEEEEE, \#EEEEEEF2, and \#CCCCCC), Light Blue (\#547792), and Amber (\#FAB95B).
+For the dark mode, the colors are a light gray (\#e0e0e0), three shades of Dark Blue (\#1A1A2E, \#0F0F1E, and \#2A2A45), Light Blue (\#A0C0D9), and Amber (\#FAB95B).
 
 \subsection{Application Tier}
 
@@ -214,7 +222,8 @@ To establish the correct operational context, the raw user message and tool sche
 
 Following prompt assembly, the LangGraph workflow is triggered, invariably designating the LLM as the initial target node. 
 
-As soon as the model's response is generated, the routing logic determines the subsequent transition: terminating the workflow by sending the result to the GUI, or proceeding to tool execution. If the model specifies a tool call, the orchestrator extracts the relevant parameters and dispatches them to the target MCP server. The server's execution result is then encapsulated in a \texttt{ToolMessage} and fed back to the LLM along with the conversational history. This ReAct (Reasoning and Acting) loop iterates until the model synthesizes a conclusive response for the user, or until LangGraph's default recursion limit of 25 steps is reached~\cite{langgraph_api}.
+As soon as the model's response is generated, the routing logic determines the subsequent transition: terminating the workflow by sending the result to the GUI or proceeding to tool execution. If the model specifies a tool call, the orchestrator extracts the relevant parameters and dispatches them to the target MCP server. The server's execution result is then encapsulated in a \texttt{ToolMessage} and fed back to the LLM along with the conversational history. This ReAct (Reasoning and Acting) loop iterates until the model synthesizes a conclusive response for the user, or until LangGraph's default recursion limit of 25 steps is reached~\cite{langgraph_api}.
+
 
 \subsubsection{Data Visualization Microservice (DataVis MCP Server)}
 
@@ -247,7 +256,14 @@ Where $I$ is the raw LLM input string, $V$ is the set of valid column keys extra
 \subsection{Data Tier}
 
 Since the system should answer based on text requests, a structured data source is required. For this reason, the Kaggle dataset Uber SQL Database was selected (https://www.kaggle.com/datasets/rockyt07/uber-sql-database). It is a synthetic relational database that represents the main processes of a ride-sharing platform similar to Uber or Lyft.
-The dataset contains multiple connected tables such as users, drivers, riders, locations, trips, payments, reviews, and cancellations. These tables are linked through primary keys and foreign keys, which makes it possible to combine information from different entities in a consistent way. Because of this structure, the dataset is suitable for SQL queries, entity-relationship modeling, and analytical tasks.
+The dataset contains multiple connected tables, such as users, drivers, riders, locations, trips, payments, reviews, and cancellations. These tables are linked through primary keys and foreign keys, which makes it possible to combine information from different entities in a consistent way. Because of this structure, the dataset is suitable for SQL queries, entity-relationship modeling, and analytical tasks. An overview over the database tables and their connections can be seen in Figure \ref{fig:databaseerdiagramfinal}.
+
+\begin{figure*}[ht]
+	\centering
+	\includegraphics[width=0.7\linewidth]{database_er_diagram_final}
+	\caption{Overview over the database tables.}
+	\label{fig:databaseerdiagramfinal}
+\end{figure*}
 
 A central table in the dataset is the trips table. It connects riders, drivers, pickup and dropoff locations, and also stores trip-related information such as request time, start time, completion time, status, distance, duration, base fare, surge multiplier, total fare, and payment method. This is useful because many realistic user questions can be answered by joining trip data with user, driver, payment, or location data.
 The locations table also adds important context, since it contains zone names, cities, coordinates, and location types such as residential, commercial, airport, or transit hub. This allows the system not only to retrieve raw trip information, but also to answer questions with some spatial and semantic context. In addition, the payments, reviews, and cancellations tables make it possible to analyze financial transactions, user feedback, and failed ride events.
@@ -259,9 +275,11 @@ The communication with the database is handled by the SQL MCP server. This compo
 The process works as follows. When the LLM decides that information from the database is needed, it creates a request and sends it to the orchestrator. The orchestrator forwards this request through the FastMCP network to the SQL MCP server, where the incoming request is received as a string and then translated into SQL code.
 After that, the Python library \texttt{psycopg2} is used to establish a connection to the PostgreSQL database and create a cursor for query execution. The SQL query is executed, the returned rows are processed, and the result is transformed into JSON format. Finally, this JSON response is sent back to the orchestrator through FastMCP as a string, so that it can be used again by the higher-level system components.
 
+
+
 \subsubsection{Redis Storage}
 
-To complement the persistent PostgreSQL storage layer without violating cloud-native statelessness principles, an ephemeral in-memory cache is deployed utilizing an alpine-based Redis instance~\cite{redis_docs}. This service acts as a transient data bypass channel, separating the heavy query payload transmission from the LLM orchestration loop.
+To complement the persistent PostgreSQL storage layer without violating cloud-native statelessness principles, an ephemeral in-memory cache is deployed utilizing an Alpine-based Redis instance~\cite{redis_docs}. This service acts as a transient data bypass channel, separating the heavy query payload transmission from the LLM orchestration loop.
 
 The cache operates according to the following principles:
 \begin{enumerate}
@@ -311,5 +329,13 @@ Lastly, the user interface remains a secondary limitation. While functionally co
 % ======== References =========
 \sloppy
 \printbibliography[notcategory=selfref]
+
+\begin{figure*}[p]
+	\centering
+	\includegraphics[width=\paperwidth, height=0.9\paperheight, keepaspectratio]{DataGatorScreenshot}
+	\caption{Screenshot of the Light Mode Version of DataGator with an example prompt and plot.}
+	\label{fig:datagatorscreenshot}
+\end{figure*}
+
 
 \end{document}
