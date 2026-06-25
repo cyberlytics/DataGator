@@ -357,21 +357,30 @@ This implementation serves as a lightweight and fast solution for caching query 
 
 \section{Discussion}
 
-Despite the successful development of the decoupled architecture, several critical limitations remain, primarily centered around local LLM constraints and state management.
+Although the development of a functional assistant architecture was achieved, there are still multiple limitations to consider. These limitations are mostly centered around expanding the LLM functionality and state management. 
 
 \subsection{LLM-MCP Interplay and Context Management}
-The interaction between the local small-parameter LLM ($4\text{B}$--$7\text{B}$) and the dynamic MCP tool registry proved significantly more complex than anticipated. The primary bottleneck is the naive message history truncation strategy currently implemented in the orchestrator:
-\begin{itemize}
-    \item \textbf{Context Invalidation:} Arbitrary window slicing risks severing the required continuity between an \texttt{AIMessage} (the tool call) and its subsequent \texttt{ToolMessage} (the result), causing immediate API execution failures.
-    \item \textbf{Payload Accumulation:} Heavy schema-discovery operations, such as calling \texttt{get\_schema}, inject massive structural metadata into the context window. Once executed, this extensive payload remains anchored within the message history, rapidly exhausting the context budget of smaller models in subsequent conversation turns.
-\end{itemize}
-Consequently, while simple single-turn interactions execute reliably, the LLM's capacity to maintain user intent comprehension and synthesize syntactically flawless SQL over multi-turn reasoning loops is heavily impeded by this lack of granular context management.
+The interaction between the local small-parameter LLM ($4\text{B}$--$7\text{B}$) and the dynamic MCP tool registry turned out to be considerably more complex than expected. The main source of problems is the naive message history truncation that is currently implemented in the orchestrator, which causes two distinct issues.
+
+The first is context invalidation. Because the truncation simply slices the message window at an arbitrary point, it can sever the connection between an \texttt{AIMessage} (the tool call) and its corresponding \texttt{ToolMessage} (the result). This causes immediate API execution failures.
+
+The second issue is payload accumulation. Schema-discovery operations such as \texttt{get\_schema} inject large amounts of structural metadata into the context window. This payload is not cleaned up after execution and instead persists in the message history, which rapidly exhausts the context budget of smaller models over the course of a conversation.
+
+While simple single-turn queries work reliably, the LLM struggles to maintain a coherent understanding of user intent and produce syntactically correct SQL across multi-turn reasoning chains, as a result of the previously explained granular context management. 
 
 \subsection{Frontend Maturity}
-Lastly, the user interface remains a secondary limitation. While functionally complete for demonstrating the backend pipeline, the frontend architecture requires further aesthetic polishing, real-time streaming feedback, and robust error-state visualization to achieve production-grade usability.
+A secondary limitation is the development of the frontend. Currently, there is no real-time feedback on the processes of the backend. The only message displayed to the user is the \textit{DataGator is thinking...} message, which is not specific enough to understand the thought process or even what the orchestrator is doing at that moment. Additionally, if the response takes a few minutes, the user has no way of knowing if the application is frozen or if their request is simply still being processed. Lastly, if an error does happen, the frontend only displays a generic error message with no details on what exactly went wrong and how the user should react accordingly. We will go into more detail on how the application can be expanded in the next section. 
 
 \section{Conclusion and Future Work}
-\lipsum[7]
+Overall, DataGator provides a helpful assistance system to query a database using natural language. The system successfully integrates MCP tools with query result processing. The containerized microservice architecture can be successfully deployed and is scalable. 
+
+As stated in the Discussion, the biggest possible improvement in future work would be further development of the LLM context management to improve performance. Another overall improvement would be the addition of previous chat management. This would require a way to store a user's chats, which requires some form of login functionality. A list of previous chat sessions could be saved per user, enabling them to return to previous chats and continue or delete them.
+
+The frontend can be expanded on in multiple ways. The first and most obvious one is expanding the thought process display. Instead of the generic \textit{DataGator is thinking...} message, a more detailed breakdown of what the orchestrator is doing could be displayed. This way, the user can follow the thought process and understand what is happening in the background, instead of just seeing the final result. Furthermore, a clearer error message display can be added, showing a difference between an error reaching the orchestrator and an internal error that occurred when processing the user's request. Finally, the tree view of the database can be expanded with a secondary view to toggle, which shows a preview of the table rows with their values instead of just the column names with their type and nullability. This feature would allow the user to have a perfunctory view of the data. 
+
+Another possibility for future work is the deployment of the application to the cloud. The local LLM backend could be replaced with a cloud-based provider like AWS Bedrock. In addition, switching between different models could add to the user experience and individuality. 
+
+Lastly, the addition of multiple different databases that the orchestrator has to differentiate between could be an interesting future development to explore. 
 
 %%% Previous TechReps
 \nocite{ModA-TR-2023SS-WAE-TeamWeiss-Neunerln}
