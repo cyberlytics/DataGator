@@ -164,18 +164,20 @@ Expanding upon these advancements, we aim to build a lightweight, user-friendly 
 Furthermore, DataGator focuses on scalability, extensibility and interoperability by implementing an MCP architecture.
 
 \section{Architectural Goals} % \textbar{} \textquote{Architekturziele}}
-Provides
-(1) a visualization of the external systems and users with which the system interacts (\textquote{Kontextabgrenzung}),
-(2) the most important technical and organizational preconditions (\textquote{Rahmenbedingungen}),
-(3) quality/non-functional requirements (\textquote{Qualitätsziele}), and/or
-(4) architectural style design decisions with formative patterns of the solution (\textquote{Architekturstil})
-as well as (5) the applied programming language(s).
+The structural design of the system is guided by several core architectural goals, technical preconditions, and non-functional requirements:
 
-\section{Architecture of CatchyName \textbar{} Results \textbar{} Structural Design \textbar{} \textquote{Bausteinsicht}}
+\begin{itemize}
+	\item \textbf{System Context:} The user interacts only with the GUI, which is connected to the backend.
+    \item \textbf{Quality and Non-Functional Requirements:} The primary objectives are to ensure high modularity and scalability. The user should interact only with a user-friendly interface, while complex processes take place behind the scenes in the backend.
+    \item \textbf{Technical Preconditions:} The entire system should be able to run on a PC with up-to-date hardware, which includes a dedicated graphics card for running the LLM.
+    \item \textbf{Implementation Technologies:} The front end is written using SvelteKit, while the back end is built on Python. 
+\end{itemize}
 
-\subsection{Technology Stack \textbar{} Overall System} %\textbar{} \textquote{Gesamtsystem}}
-Provides
-(1) design decisions based on the previously defined requirements and
+\section{Architecture of DataGator}
+
+\subsection{Overall System} %\textbar{} \textquote{Gesamtsystem}}
+To ensure modularity and scalability, the entire architecture is containerized using Docker Compose, distributing system responsibilities across six distinct containers: one each for the GUI, the orchestrator, the LLM, the SQL-MCP server, the database, and the DataVis-MCP server. At the highest level is the GUI, which receives user requests and sends them to the orchestrator. The orchestrator acts as the central coordinator: it receives requests and responses from the GUI, the LLM, and the MCP servers, determines the appropriate destination for the data, and routes it accordingly. At the lowest level are the MCP servers. One is responsible for executing SQL SELECT queries from the LLM and sending the resulting data back to the LLM via the orchestrator. The DataVis-MCP server, on the other hand, receives data and generates the corresponding visual charts.
+
 (2) a visualization of the functional structure at top level including relationships (\textquote{Grobe Zerlegung}), thus, gives an overview on modules, frameworks, and middleware.
 
 In discussions of multi-tier architecture, layer is often used interchangeably -- and mistakenly -- for tier. They aren't the same. A \textquote{layer} refers to a functional division of the software, but a \textquote{tier} refers to a functional division of the software that runs on infrastructure separate from the other divisions. The Contacts app on your phone, for example, is a three-layer application, but a single-tier application, because all three layers run on your phone.
