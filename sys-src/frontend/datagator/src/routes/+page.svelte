@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { marked } from 'marked';
   
   const examplePlot = {
     "data":[{"x":["2026-01","2026-02","2026-03"],"y":[15200.5,18400.0,21000.75],"type":"bar"}],
@@ -157,10 +158,19 @@
     <div bind:this={chatContainer} class="flex-grow overflow-y-auto pr-1">
       {#each chathistory as msg}
         <div class={msg.sender ==='user' ? 'flex justify-end mb-2' : 'flex justify-start mb-2'}>
-          <div class={msg.sender ==='user' ? 'rounded-2xl px-4 py-2 bg-(--navy) text-(--white_background) max-w-[85%] wrap-break-words' : 'rounded-2xl px-4 py-2 bg-(--light_blue) text-(--white_background) max-w-[85%] wrap-break-words'}>
-            <strong>{msg.sender === 'user' ? 'You' : 'DataGator'}</strong><br>
-            {msg.text}
-          </div>
+          <!-- User chat bubble -->
+          {#if msg.sender ==='user'}
+            <div class='rounded-2xl px-4 py-2 bg-(--navy) text-(--white_background) max-w-[85%] wrap-break-words'>
+              <strong>You</strong><br>
+              {msg.text}
+            </div>
+          <!-- DataGator chat bubble: renders the markdown reply as html -->
+          {:else}
+            <div class='rounded-2xl px-4 py-2 bg-(--light_blue) text-(--white_background) max-w-[85%] wrap-break-words'>
+              <strong>DataGator</strong><br>
+              {@html marked.parse(msg.text)}
+            </div>
+          {/if}
         </div>
         <div class={msg.sender ==='user' ? 'flex justify-end mb-2 opacity-50' : 'flex justify-start mb-2 opacity-50'}>{msg.timestamp}</div>
       {/each}
