@@ -202,11 +202,10 @@
 \maketitle
 
 \begin{abstract}
-In this report, we present DataGator, an autonomous, containerized data science system designed to bridge the gap between complex relational databases and non-technical business users. 
-DataGator serves as a conversational interface that enables users to analyze data just by asking questions in natural language.
-The agent operates through a modular workflow: it autonomously discovers database schemas, generates precise SQL queries, and invokes visualization templates to present analytical insights.
-By leveraging the Model Context Protocol, the system establishes a standardized, bidirectional communication framework between a large language model and a suite of specialized microservices. 
-DataGator is designed as a containerized microservice architecture to isolate core functionalities—such as SQL query generation and data visualization—into distinct execution environments. By implementing these cloud-native design principles, DataGator presents a scalable and easy-to-deploy AI assistant.
+We introduce DataGator, a conversational assistant built as an autonomous, containerized data science system that allows non-technical users to query relational databases using natural language.
+The system autonomously discovers database schemas, generates SQL queries, and invokes visualization templates to present analytical charts.
+In addition, it uses the Model Context Protocol (MCP) to establish a standardized, bidirectional communication framework between a large language model and specialized microservices. 
+DataGator is designed as a containerized microservice architecture to isolate core functionalities such as SQL query generation and data visualization into distinct execution environments. Implementing these cloud-native design principles results in a secure, scalable, and easy-to-deploy tool for automated data analysis.
 \end{abstract}
 
 % A list of IEEE Computer Society appoved keywords can be obtained at
@@ -216,34 +215,28 @@ Agentic AI, Data Analysis, MCP.
 \end{IEEEkeywords}
 
 \section{Introduction}
-In the modern enterprise landscape, the bottleneck for data-driven decision-making
-is rarely a lack of data, but rather the specialized expertise or tools required to analyze it.
-For the past decades, data analysis has been the domain of data scientists, 
-who are proficient in programming and statistics.
-Dashboards and business intelligence tools have made data more accessible, 
-but they still require users to know how to use them effectively.
-DataGator aims to democratize data analysis by creating a user-friendly web application 
+Nowadays, data-driven decision-making is often impaired not by a lack of data, but instead by the technical expertise required to analyze it.
+While dashboards and business intelligence tools have significantly improved accessibility, they still require users to possess a high level of know-how to use them effectively.
+DataGator aims to improve on the steep learning curves by creating a user-friendly web application 
 that allows users to interact with their data using natural language only.
-By leveraging the power of large language models (LLMs), the system enables users 
-to ask questions about their data and receive insights without needing to write code, 
-understand query languages, or click through complex dashboards. On top of textual responses, 
+DataGator addresses this by allowing users to ask questions about their data through a chatbot, therefore skipping more difficult steps like the need to write code, understand query languages, or navigate complex dashboards.
+On top of a chat interface, 
 the application provides visualizations to help users quickly grasp trends and insights.
 
-This functionality is achieved by an agentic architecture, where the system can autonomously 
+This functionality is achieved by designing an agentic architecture, implying the system can autonomously 
 determine the necessary steps to answer a user's query. 
 The agent performs actions such as generating and executing 
-SQL queries, using tools to understand the database schema, and creating suitable visualizations.
-Model Context Protocol (MCP) is leveraged to structure the interaction between the user, the agent, and the tools, ensuring a seamless and efficient data analysis experience.
+SQL queries, using tools to understand the database schema and creating suitable charts.
+The Model Context Protocol (MCP) is leveraged to better structure the interaction between the user, the agent, and the tools,
+ensuring a seamless and efficient data analysis experience.
 
 \section{Related Work}
-Recent research in LLM-based data analysis focuses on bridging the gap between natural language and structured insights through specialized architectures. 
-InsightPilot~\cite{ma2023demonstrationinsightpilotllmempoweredautomated} introduces analysis actions to navigate datasets without context window limitations,
-while Talk2Data~\cite{awad2025multimodalconversationalagenttabular} utilizes a multimodal orchestration loop to support voice inputs and sandboxed code execution.
+Recent research in LLM-based data analysis focuses on bridging the gap between natural language and structured insights through specialized architectures. For example, while InsightPilot~\cite{ma2023demonstrationinsightpilotllmempoweredautomated} introduces analysis actions to navigate datasets without context window limitations, Talk2Data~\cite{awad2025multimodalconversationalagenttabular} utilizes a multimodal orchestration loop to support voice inputs and sandboxed code execution.
 LLM4Vis~\cite{kwon2023efficient} further automates the process by using sequential prompting to handle the entire pipeline from goal-setting to visualization interpretation,
 and VizGen~\cite{fernando2025vizgendataexplorationvisualization} employs a multi-agent framework to synthesize data facts with external web context for enriched explanations. 
-These systems collectively transition from simple text-to-SQL tasks toward autonomous, multi-turn, and multimodal analytical agents.
-Expanding upon these advancements, we aim to build a lightweight, user-friendly application optimized to achieve high performance even with smaller language models (e.g., 4B parameters). 
-Furthermore, DataGator focuses on scalability, extensibility, and interoperability by implementing an MCP architecture.
+These systems collectively transition from more simply designed text-to-SQL architectures toward autonomous, multi-turn, and multimodal analytical agents.
+Expanding upon these advancements, we aim to build a lightweight, user-friendly application optimized to achieve high performance even with smaller language models (e.g. 4B parameters). 
+Furthermore, DataGator focuses on scalability, extensibility and interoperability by implementing an MCP architecture.
 
 \section{Architectural Goals} % \textbar{} \textquote{Architekturziele}}
 The desing should cover core architectural goals, technical preconditions, and non-functional requirements:
@@ -309,31 +302,28 @@ After that, the Python library \texttt{psycopg2} is used to establish a connecti
 
 \subsubsection{DataVis MCP Server}
 
-Analogous to the upstream SQL database microservice, the Data Visualization service is built as an autonomous, decoupled component leveraging the \texttt{FastMCP} framework over a stateless HTTP/SSE transport layer.
-
-Rather than forcing the LLM to process or relay raw query rows—which would degrade stability—the service operates on a detached, cache-driven architecture. 
+Analogous to the SQL MCP Server, the DataVis Server is designed as an individual microservice using the \texttt{FastMCP} framework.
+It exposes a \texttt{create\_chart} tool that enables the LLM to generate charts based on recent query results.
+For reliable functionality, it is critical that the LLM does not have to pass raw query results as an input, since it would be unable to handle a high number of rows.
+Even for small query results, say only ten rows, we can't guarantee that the LLM always passes them in the correct format without any errors.
+Furthermore, demanding the LLM to relay entire query results would also negatively impact its ability to correctly pass other necessary paramters, such as the chart type.
+Aside from this, after successfully generating a chart, rendering the chart inside of the MCP Server and returning a large HTML-element to the orchestrator would be inefficient.
+Therefore, the following design choices were made:
 
 \begin{enumerate}
-    \item \textbf{Cache Integration:} The tool avoids large context windows or shared storage by reading datasets directly from the shared Redis cache initialized by the SQL server. This out-of-band data bypass guarantees maximum plotting reliability regardless of the underlying dataset size.
-    \item \textbf{Simple Tool Invocation:} The LLM acts solely as a metadata controller. It invokes a unified \texttt{create\_chart} tool by passing only basic design parameters (\texttt{chart\_type}, \texttt{title}, \texttt{x\_axis}, \texttt{y\_axis}) and the reference \texttt{query\_result\_id}.
-    \item \textbf{Client-Side Rendering:} Instead of compiling static, resource-heavy PNG images on the server side, the microservice generates interactive web charts. The Plotly \texttt{go.Figure} object is serialized into a pure JSON string and piped back through the orchestrator to the frontend for lightweight client-side execution.
+    \item \textbf{Cache Integration:} The tool does not expose a data parameter, but instead loads query results from the cache initialized by the SQL MCP Server.
+    \item \textbf{Simple Arguments:} Only the cache-ID of the query result, the chart type, title, x-axis column as well as y-axis column are required, which is easy for the LLM to pass correctly.
+    \item \textbf{Chart-Rendering:} The tool returns a lightweight JSON object containing all necessary information to render the chart. The chart is only rendered by the frontend.
 \end{enumerate}
 
 \paragraph{Plotting Framework}
-The system specifically implements Plotly's graph objects (\texttt{plotly.graph\_objects} or \texttt{go}) over higher-level wrappers. This choice provides granular, low-level architectural control over layout components and chart traces while introducing minimal operational overhead. Furthermore, \texttt{plotly.go} natively accepts dictionary-based rows, mapping the database queries exactly as they are returned by PostgreSQL without requiring data conversion.
+The DataVis MCP Server uses the \texttt{Plotly} framework to generate charts~\cite{plotly}. Precisely, the \texttt{plotly.graph\_objects} module is utilized because it allows for a low-level control and also supports raw python objects as input.
+This is very useful, because the query results from the database can directly be passed without any additional transformation.
 
-\paragraph{Fuzzy Parameter Validation}
-Because LLMs are non-deterministic and prone to syntax deviations or minor typos when generating schema column names, the service implements an inline defensive validation layer powered by Levenshtein-distance fuzzy matching (\texttt{rapidfuzz}).
-
-Upon receiving a tool call, the validation pipeline operates as follows:
-\begin{equation}
-    f_{\text{match}}(I, V) = \begin{cases} 
-      I & \text{if } I \in V \\
-      M & \text{if } I \notin V \text{ and } \text{score}(I, M) \ge 75 \\
-      \text{Error} & \text{otherwise}
-   \end{cases}
-\end{equation}
-Where $I$ is the raw LLM input string, $V$ is the set of valid column keys extracted from the cached dataset schema, and $M \in V$ represents the highest scoring match. If the similarity score falls below $75\%$, or if an explicitly unsupported chart type is requested, the service raises a controlled \texttt{ValueError}. This prevents application crashes during execution.
+\paragraph{Parameter Validation}
+To facilitate reliable chart generation, the DataVis MCP Server performs the following validation steps before attempting to create a chart:
+It verifies that the chart type is supported, all necessary columns required for the specified chart type are present and all column names exist in the data.
+A fuzzy matching algorithm based on the Levenshtein distance catches small errors made by the LLM, such as typos or synonyms, and automatically corrects them to the closest valid column name or chart type.
 
 \subsection{Data Tier}
 
@@ -355,15 +345,15 @@ To store the data, a PostgreSQL database is used in the project. Based on the pr
 
 \subsubsection{Redis Storage}
 
-To complement the persistent PostgreSQL storage layer without violating cloud-native statelessness principles, an ephemeral in-memory cache is deployed utilizing an Alpine-based Redis instance~\cite{redis_docs}. This service acts as a transient data bypass channel, separating the heavy query payload transmission from the LLM orchestration loop.
+To enable the caching functionality of the MCP Servers, an Alpine-based Redis instance is utilized~\cite{redis_docs}.
 
-The cache operates according to the following principles:
+The cache operates as follows:
 \begin{enumerate}
-    \item \textbf{Data Isolation:} When the \texttt{exec\_query} tool on the SQL MCP server retrieves raw analytical data from PostgreSQL, the full dataset is immediately serialized and persisted into Redis under a deterministic key pattern (\texttt{query\_result:\{id\}}).
-    \item \textbf{TTL Enforcement:} To ensure efficient memory management and prevent heap fragmentation within the container, all cached query artifacts are restricted with a short-lived Time-To-Live (TTL) expiration of $\tau = 300$ seconds.
+    \item When the \texttt{exec\_query} tool on the SQL MCP server retrieves data from PostgreSQL, the full query result is immediately saved into Redis under a unique key pattern (\texttt{query\_result:\{id\}}).
+    \item To ensure efficient memory management, all cached datasets are only retained for $\tau = 300$ seconds.
 \end{enumerate}
 
-By strictly bounding the dataset's lifecycle to this transient memory window, the cache prevents long-term storage overhead while ensuring that the primary data tier remains unburdened by repetitive downstream visualization reads.
+This implementation serves as a lightweight and fast solution for caching query results, and is therefore integral for the functionality of the DataVis MCP Server.
 
 \section{Discussion}
 
