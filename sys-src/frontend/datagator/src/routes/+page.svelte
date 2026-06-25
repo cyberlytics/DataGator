@@ -31,11 +31,11 @@
   let menuOpen = $state(false);
   let darkMode = $state(false);
   let menuContainer: HTMLElement | undefined = $state();
-  let showLeftColumm = $state(true);
+  let showLeftColumn = $state(true);
   let showRightColumn = $state(true);
 
-  function togggleLeftColumn() {
-    showLeftColumm = !showLeftColumm;
+  function toggleLeftColumn() {
+    showLeftColumn = !showLeftColumn;
   }
 
   function toggleRightColumn() {
@@ -160,34 +160,43 @@
   <!-- First list shows the tables available. Clicking on a table name opens a secondary list of columns in that table with their corresponding type and nullability. -->
   <div class="h-full flex flex-col bg-[var(--outer_column)] p-8 overflow-y-auto border-[var(--border_color)]">
     <div class="flex-grow overflow-y-auto pr-1">
-      <h1 class="text-2xl text-(--navy) mb-4"><strong>Tables in Database:</strong></h1>
-      <!-- Display Error message if the database has no connetion. -->
-      {#if !databaseconnected}
-        <div class="rounded-2xl px-4 py-2 bg-(--think-orange) text-(--navy)">
-          Sorry, we are currently unable to reach the database. Our team is working hard to fix this.
-        </div>
-      {/if}
-      <!-- File System like Tree View of the Database Tables -->
-      <ul class="list-disc">
-        {#each Object.entries(databaseschema) as table}
-          <!-- button icon changes whether table information is collapsed or not -->
-          <li class="mb-2">
-            <button class="text-xl text-(--navy) cursor-pointer border-none bg-transparent p-0" onclick={() => toggleTable(table[0])}>
-              {#if !openTables.has(table[0])}➤ <strong>{table[0]}</strong>{/if}
-              {#if openTables.has(table[0])}▼ <strong>{table[0]}</strong>{/if}
-            </button>
+      <!-- collapse left column on button click -->
+      <div class="flex justify-end">
+        <button class="cursor-pointer border-none bg-transparent p-0" onclick={() => toggleLeftColumn()}>
+          <img width="40" height="40" src={showLeftColumn ? "https://img.icons8.com/ios/50/open-pane.png" : "https://img.icons8.com/ios/50/close-pane.png"} alt={showLeftColumn ? "open-pane" : "close-pane"}/>
+        </button>
+      </div>
+      {#if showLeftColumn}
+        <h1 class="text-2xl text-(--navy) mb-4"><strong>Tables in Database:</strong></h1>
+        <!-- Display Error message if the database has no connetion. -->
+        {#if !databaseconnected}
+          <div class="rounded-2xl px-4 py-2 bg-(--think-orange) text-(--navy)">
+            Sorry, we are currently unable to reach the database. Our team is working hard to fix this.
+          </div>
+        {/if}
+        <!-- File System like Tree View of the Database Tables -->
+        <ul class="list-disc">
+          {#each Object.entries(databaseschema) as table}
+            <!-- button icon changes whether table information is collapsed or not -->
+            <li class="mb-2">
+              <button class="text-xl text-(--navy) cursor-pointer border-none bg-transparent p-0" onclick={() => toggleTable(table[0])}>
+                {#if !openTables.has(table[0])}➤ <strong>{table[0]}</strong>{/if}
+                {#if openTables.has(table[0])}▼ <strong>{table[0]}</strong>{/if}
+              </button>
 
-            <!-- if the table is opened -> iterate over the table's columns and display them with their information below the table name-->
-            {#if openTables.has(table[0])}
-              <ul class="list-disc pl-12">
-                {#each table[1] as column}
-                  <li class="text-(--navy) text-xl mb-2"> <strong>{column.column}:</strong> {column.type}, {column.nullable ? 'nullable' : 'required'}</li>
-                {/each}
-              </ul>
-            {/if}
-          </li>
-        {/each}
-      </ul>
+              <!-- if the table is opened -> iterate over the table's columns and display them with their information below the table name-->
+              {#if openTables.has(table[0])}
+                <ul class="list-disc pl-12">
+                  {#each table[1] as column}
+                    <li class="text-(--navy) text-xl mb-2"> <strong>{column.column}:</strong> {column.type}, {column.nullable ? 'nullable' : 'required'}</li>
+                  {/each}
+                </ul>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      {/if}
+
     </div>
   </div>
 
@@ -284,7 +293,15 @@
 
   <!-- Plot Column -->
   <div class="h-full flex flex-col bg-[var(--outer_column)] p-8 overflow-y-auto">
-    <h1 class="text-2xl text-(--navy) mb-4"><strong>Plots created by DataGator:</strong></h1>
-    <div bind:this={plotDiv}></div>
+    <!-- collapse right column on button click -->
+    <div class="flex justify-start">
+      <button class="cursor-pointer border-none bg-transparent p-0" onclick={() => toggleRightColumn()}>
+        <img width="40" height="40" src={showRightColumn ? "https://img.icons8.com/ios/50/close-pane.png" : "https://img.icons8.com/ios/50/open-pane.png"} alt={showRightColumn ? "open-pane" : "close-pane"}/>
+      </button>
+    </div>
+    {#if showRightColumn}
+      <h1 class="text-2xl text-(--navy) mb-4"><strong>Plots created by DataGator:</strong></h1>
+      <div bind:this={plotDiv}></div>
+    {/if}
   </div>
 </div>
