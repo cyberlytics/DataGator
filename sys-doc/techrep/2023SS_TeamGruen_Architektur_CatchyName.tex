@@ -198,6 +198,22 @@ The colours are picked from the following colour palette: Navy(\#1A3263), Light 
 
 \subsection{Application Tier}
 
+\subsubsection{Orchestrator}
+
+The orchestrator serves as the central coordinator of the system. Implemented as a FastAPI server, it utilizes LangGraph and LangChain for workflow orchestration. 
+
+Upon initialization, it loads the MCP server addresses from the Docker Compose environment and instantiates an \texttt{LLMHandler} object to manage communication with the LLM. If the orchestrator is executed outside a Docker environment, predefined localhost addresses are assigned as fallbacks. Communication with the MCP servers is handled via Server-Sent Events (SSE). Additionally, the system configures logging and compiles the LangGraph execution plan during startup. This compilation defines the state graph's nodes and edges, establishing the routing logic. Consequently, network traffic is systematically routed back to the LLM after initialization or tool execution. The LLM's responses are evaluated to determine whether further tool invocations are required or if the generated text should be forwarded directly to the GUI as the final output.
+
+The LLMHandler uses LangChain's Ollama integration to communicate with the LLM. The class contains two core functions: The standard and synchronus function returns the LLM's complete response in one return variable. The second function, currently unused, is a stream function that could stream the response token by token to the orchestrator or the frontend.
+
+Incoming user requests are processed by the FastAPI \texttt{/route} endpoint. Prior to forwarding the payload to the LLM, the orchestrator dynamically discovers the available tools from the MCP servers. This ensures the LLM is always up to date. For each tool, the system loads its name, description, and input schema. This discovery process is executed new for every incoming request. This design enables the orchestrator to adapt flexibly to MCP server interface changes.
+
+To establish the correct operational context, the raw user message and tool schemas are not sufficient on their own. The model must explicitly be instructed to utilize the provided tools. Therefore, a \texttt{SystemMessage} is prepended to the payload, providing these instructions to the model. The actual user query is then appended as a \texttt{HumanMessage}.
+
+Following prompt assembly, the LangGraph workflow is triggered, invariably designating the LLM as the initial target node. 
+
+As soon as the model's response is generated, the routing logic determines the subsequent transition: terminating the workflow by sending the result to the GUI, or proceeding to tool execution. If the model specifies a tool call, the orchestrator extracts the relevant parameters and dispatches them to the target MCP server. The server's execution result is then encapsulated in a \texttt{ToolMessage} and fed back to the LLM along with the conversational history. This ReAct (Reasoning and Acting) loop iterates until the model synthesizes a conclusive response for the user, or until LangGraph's default recursion limit of 25 steps is reached~\cite{langgraph_api}.
+
 \subsubsection{Data Visualization Microservice (DataVis MCP Server)}
 
 Analogous to the upstream SQL database microservice, the Data Visualization service is built as an autonomous, decoupled component leveraging the \texttt{FastMCP} framework over a stateless HTTP/SSE transport layer.
