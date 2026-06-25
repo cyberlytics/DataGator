@@ -352,6 +352,29 @@ async def route_message_test(message: IncomingMessage) -> Dict[str, str]:
         raise HTTPException(status_code=500, detail="Failed to retrieve available tools.")
 
 
+@app.get("/route_database")
+async def route_fetch_database() -> Dict[str, List[Dict[str, Any]]]:
+    """
+    Endpoint that gets the database schema from the sql mcp server.
+    Calls fetch_tools() to update DYNAMIC_TOOL_REGISTRY.
+
+    Returns:
+        Dict[str, List[Dict[str, Any]]]: A dictionary containing the table names as keys,
+                              and a list of column dictionaries as values,
+                              which contain the column name, type, and nullability.
+    """
+    logger.info("Received request to fetch database schema.")
+    _ = await fetch_tools()
+    try:
+        result = await execute_mcp_tool("get_schema", {})
+        database = json.loads(result)
+        logger.info("Database schema successfully fetched.")
+        return database
+    except Exception as e:
+        logger.exception("Failed to fetch database schema")
+        raise HTTPException(status_code=500, detail="Failed to fetch database schema from sql mcp server.")
+
+
 # ------------------------- Main -------------------------
 
 if __name__ == "__main__":
