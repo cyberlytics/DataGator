@@ -80,6 +80,12 @@
     url = {https://www.iaria.org/editorialrules.html},
     year = {2009}
 }
+@online{colors,
+    author = {{Color Hunt}},
+    title  = {{Color Hunt}},
+    url    = {https://colorhunt.co/palette/1a3263547792fab95be8e2db},
+    year = {2026}
+}
 @online{languagetool,
     author = {{LanguageTooler GmbH}},
     title  = {{LangueTool}},
@@ -186,15 +192,18 @@ In discussions concerning multi-tier architecture, the term \textquote{layer} is
 
 
 \subsection{Presentation Tier}
-The frontend for DataGator was built using SvelteKit and consists of exactly one main page. This page is split into three distinct columns that all have different uses: the tree view of the data, the chat window, and the chart window.
+The DataGator frontend is built using SvelteKit and consists of exactly one main page. This page is split into three distinct columns, each serving a specific purpose: the tree view of the data, the chat window, and the chart window. The columns on the left and right sides are collapsible.
 
-The left column shows a tree view of the database and allows the user to click through and view the data directly without having to interact with the chat window. This chat window is located in the middle column. 
+The left column shows a tree view of the database and allows the user to click through and view the data structure (i.e. the tables, their columns and their data types) directly without having to interact with the chat window, which occupies the central column. 
 
-The chat window has a simple text input on the bottom where the user can enter their prompt and either hit the send button or the Enter key to send it. The input box expands upwards when the message gets longer to a maximum of displaying 4 lines of text. If the message is even longer, the size stays the same and the user can instead scroll through their input text. The user's message appears in a chat bubble on the right half of the chat window after sending and is coloured a navy blue with white text. While waiting on the answer from the backend, the chat window displays an amber loading message: \textit{DataGator is thinking...}, which disappears when the reply gets displayed in a corresponding chat bubble. The answer bubbles appear on the left half of the window and are coloured a light blue. The chat bubbles adjust their size dynamically to their content. 
+The chat window has a simple text input located at the bottom where the user can enter their prompt and either press the send button or the \emph{Enter} key to send it. The input box expands upwards when the message gets longer, up to a maximum of four lines of text. If the message is even longer, the size stays the same and the user can instead scroll through their input text. The user's message appears in a chat bubble on the right half of the chat window after sending. While awaiting a response from the backend, the chat window displays an amber loading message: \textit{DataGator is thinking...}, which disappears when the reply gets displayed in an incoming chat bubble. The answer bubbles appear on the left half of the window and are colored a light blue. The replies from DataGator are sent in markdown format and are then parsed into HTML to be displayed in the bubbles. The chat bubbles adjust their size dynamically to their content. In addition, below each bubble the time at which the message was sent is displayed.
 
-The chart window displays plots that are created by DataGator. They are displayed using Plotly ~\cite{plotly} and therefore interactive with the standard functions provided by the library like Downloading as PNG, Zooming, Panning, and Selecting specific parts of the chart. 
+The chart window displays plots that are created by DataGator. They are displayed using Plotly~\cite{plotly} and therefore support standard interactive functions provided by the library like \emph{Downloading as PNG}, \emph{Zooming}, \emph{Panning}, and selecting specific parts of the chart. 
 
-The colours are picked from the following colour palette: Navy(\#1A3263), Light Blue(\#547792), Amber(\#FAB95B) and Ivory(\#E8E2DB).
+To the left of the input field, a settings button opens a menu that allows the user to toggle between light and dark mode. 
+
+Some of the colors in the light mode (like the border of the chat input) are inspired by a color scheme designed by \emph{Color Hunt}~\cite{colors}. In total, the colors picked for the light mode are: Navy (\#1A3263), three Grayscale Tones (\#EEEEEE, \#EEEEEEF2 and \#CCCCCC), Light Blue (\#547792) and Amber (\#FAB95B).
+For the dark mode, the colors are a light gray (\#e0e0e0), three shades of Dark Blue (\#1A1A2E, \#0F0F1E and \#2A2A45), Light Blue (\#A0C0D9) and Amber (\#FAB95B).
 
 \subsection{Application Tier}
 
