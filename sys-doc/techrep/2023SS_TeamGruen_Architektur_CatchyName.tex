@@ -333,7 +333,7 @@ To facilitate reliable chart generation, the DataVis MCP Server performs the fol
 It verifies that the chart type is supported, all necessary columns required for the specified chart type are present and all column names exist in the data.
 A fuzzy matching algorithm based on the Levenshtein distance catches small errors made by the LLM, such as typos or synonyms, and automatically corrects them to the closest valid column name or chart type.
 
-\subsubsection{Data Tier}
+\subsection{Data Tier}
 
 Since the system should answer based on text requests, a structured data source is required. For this reason, the Kaggle dataset Uber SQL Database was selected~\cite{rockyt07_uber_sql_2026}. It is a synthetic relational database that represents the main processes of a ride-sharing platform similar to Uber or Lyft.
 The dataset contains multiple connected tables, such as users, drivers, riders, locations, trips, payments, reviews, and cancellations. These tables are linked through primary keys and foreign keys, which makes it possible to combine information from different entities in a consistent way. Because of this structure, the dataset is suitable for SQL queries, entity-relationship modeling, and analytical tasks. An overview over the database tables and their connections can be seen in Figure \ref{fig:databaseerdiagramfinal}.
