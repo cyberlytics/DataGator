@@ -19,6 +19,16 @@
   let menuOpen = $state(false);
   let darkMode = $state(false);
   let menuContainer: HTMLElement | undefined = $state();
+  let showLeftColumm = true;
+  let showRightColumn = true;
+
+  function togggleLeftColumn() {
+    showLeftColumm = !showLeftColumm;
+  }
+
+  function toggleRightColumn() {
+    showRightColumn = !showRightColumn;
+  }
 
   function handleClickOutside(e: MouseEvent) {
     if (menuContainer && !menuContainer.contains(e.target as Node)) {
@@ -84,17 +94,17 @@
 </script>
 
 
-<div class="grid grid-cols-[2fr_3fr_2fr] gap-6 h-[calc(100vh-3rem)]">
+<div class="grid grid-cols-[2fr_3fr_2fr] h-screen overflow-hidden">
    <!-- Tree view of data -->
-  <div class="text-white">
+  <div class="text-white bg-[var(--outer_column)] p-8">
     <h2>Column 1</h2>
   </div>
   
 <!-- Chat interface -->
-  <div class="flex flex-col bg-[var(--white_background)] rounded-[2rem] p-8">
+  <div class="flex flex-col h-full bg-[var(--white_background)] p-8 border-x-2 border-[var(--border_color)]">
     <!-- Chat Display -->
-    <div class="flex-grow">
-      {#each chathistory as msg}
+    <div class="flex-grow overflow-y-auto overflow-x-hidden min-h-0">
+      {#each chathistory as msg}  
         <div class={msg.sender ==='user' ? 'flex justify-end' : 'flex justify-start'}>
           <div class={msg.sender ==='user' ? 'rounded-2xl px-4 py-2 bg-(--navy) text-(--white_background)' : 'rounded-2xl px-4 py-2 bg-(--light_blue) text-(--white_background)'}>
             <strong>{msg.sender}</strong><br>
@@ -112,7 +122,7 @@
     </div>
 
     <!-- User Text Input Field -->
-    <div bind:this={menuContainer} class="flex items-end border-4 border-[var(--light_blue)] rounded-[1.5rem] py-3 px-5 gap-4 relative">
+    <div bind:this={menuContainer} class="flex items-end border-4 border-[var(--light_blue)] rounded-[1.5rem] py-3 px-5 gap-4 relative flex-shrink-0 shadow-xl">
       <button 
         class="text-2xl text-[var(--navy)] cursor-pointer border-none bg-transparent p-0 mb-1 relative"
         onclick={toggleMenu}
@@ -122,7 +132,7 @@
 
       <!-- Dropdown Menu -->
       {#if menuOpen}
-        <div class="absolute bottom-full left-0 mb-2 w-64 bg-[var(--white_background)] border-2 border-[var(--light_blue)] rounded-2xl shadow-lg z-50 p-6">
+        <div class="absolute bottom-full left-0 mb-2 w-64 bg-[var(--white_background)] border-2 border-[var(--light_blue)] rounded-2xl shadow-md z-50 p-6">
           <!-- Menu Item: Dark Mode Toggle -->
           <div class="flex items-center justify-between">
             <span class="text-[var(--navy)] font-medium text-lg">Dark Mode</span>
@@ -170,7 +180,7 @@
   </div>
 
   <!-- Data visibility -->
-  <div class="flex flex-col bg-[var(--white_background)] rounded-[2rem] p-8">
+  <div class="flex flex-col bg-[var(--outer_column)] p-8}">
     <div class="text-white">
       <h2>Plotly Plots</h2>
     </div>
