@@ -100,6 +100,20 @@ services:
    networks:
      - datagator
 
+  frontend:
+    container_name: datagator-frontend
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend/datagator:/app
+      - /app/node_modules
+    restart: unless-stopped
+    networks:
+      - datagator
+        
   # sql-server:
   #   container_name: sql-server
   #   build:

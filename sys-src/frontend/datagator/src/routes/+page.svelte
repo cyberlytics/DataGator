@@ -28,8 +28,48 @@
   let userinput = $state('');
   let chathistory = $state<{sender: string; text: string; timestamp: string}[]>([]);
   let isThinking = $state(false);
+  let menuOpen = $state(false);
+  let darkMode = $state(false);
+  let menuContainer: HTMLElement | undefined = $state();
+  let showLeftColumn = $state(true);
+  let showRightColumn = $state(true);
 
-  async function sendMessage(message: string){
+  function toggleLeftColumn() {
+    showLeftColumn = !showLeftColumn;
+  }
+
+  function toggleRightColumn() {
+    showRightColumn = !showRightColumn;
+  }
+
+  function handleClickOutside(e: MouseEvent) {
+    if (menuContainer && !menuContainer.contains(e.target as Node)) {
+      menuOpen = false;
+    }
+  }
+  
+  $effect(() => {
+    if (menuOpen) {
+      document.addEventListener('click', handleClickOutside);
+      return () => document.removeEventListener('click', handleClickOutside);
+    }
+  });
+
+  function toggleDarkMode() {
+    darkMode = !darkMode;
+    if (darkMode) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+    else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+  }
+
+  function toggleMenu() {
+    menuOpen = !menuOpen;
+  }
+
+  async function sendMessage(message: string) {
     /**
      * This function sends the user's message to /route_test and awaits the response.
      * Both the user's message and the orchestrator's response are saved in the chat history.
@@ -115,45 +155,54 @@
 </script>
 
 
-<div class="grid grid-cols-[2fr_3fr_2fr] gap-6 h-[calc(100vh-3rem)]">
+<div class="grid grid-cols-[2fr_3fr_2fr] h-screen overflow-hidden">
   <!-- Tree view of data-->
   <!-- First list shows the tables available. Clicking on a table name opens a secondary list of columns in that table with their corresponding type and nullability. -->
-  <div class="h-full flex flex-col bg-[var(--white_background)] rounded-[2rem] p-8 overflow-y-auto">
+  <div class="h-full flex flex-col bg-[var(--outer_column)] p-8 overflow-y-auto border-[var(--border_color)]">
     <div class="flex-grow overflow-y-auto pr-1">
-      <h1 class="text-2xl text-(--navy) mb-4"><strong>Tables in Database:</strong></h1>
-      <!-- Display Error message if the database has no connetion. -->
-      {#if !databaseconnected}
-        <div class="rounded-2xl px-4 py-2 bg-(--think-orange) text-(--navy)">
-          Sorry, we are currently unable to reach the database. Our team is working hard to fix this.
-        </div>
-      {/if}
-      <!-- File System like Tree View of the Database Tables -->
-      <ul class="list-disc">
-        {#each Object.entries(databaseschema) as table}
-          <!-- button icon changes whether table information is collapsed or not -->
-          <li class="mb-2">
-            <button class="text-xl text-(--navy) cursor-pointer border-none bg-transparent p-0" onclick={() => toggleTable(table[0])}>
-              {#if !openTables.has(table[0])}➤ <strong>{table[0]}</strong>{/if}
-              {#if openTables.has(table[0])}▼ <strong>{table[0]}</strong>{/if}
-            </button>
+      <!-- collapse left column on button click -->
+      <div class="flex justify-end">
+        <button class="cursor-pointer border-none bg-transparent p-0" onclick={() => toggleLeftColumn()}>
+          <img width="40" height="40" src={showLeftColumn ? "https://img.icons8.com/ios/50/open-pane.png" : "https://img.icons8.com/ios/50/close-pane.png"} alt={showLeftColumn ? "open-pane" : "close-pane"}/>
+        </button>
+      </div>
+      {#if showLeftColumn}
+        <h1 class="text-2xl text-(--navy) mb-4"><strong>Tables in Database:</strong></h1>
+        <!-- Display Error message if the database has no connetion. -->
+        {#if !databaseconnected}
+          <div class="rounded-2xl px-4 py-2 bg-(--think-orange) text-(--navy)">
+            Sorry, we are currently unable to reach the database. Our team is working hard to fix this.
+          </div>
+        {/if}
+        <!-- File System like Tree View of the Database Tables -->
+        <ul class="list-disc">
+          {#each Object.entries(databaseschema) as table}
+            <!-- button icon changes whether table information is collapsed or not -->
+            <li class="mb-2">
+              <button class="text-xl text-(--navy) cursor-pointer border-none bg-transparent p-0" onclick={() => toggleTable(table[0])}>
+                {#if !openTables.has(table[0])}➤ <strong>{table[0]}</strong>{/if}
+                {#if openTables.has(table[0])}▼ <strong>{table[0]}</strong>{/if}
+              </button>
 
-            <!-- if the table is opened -> iterate over the table's columns and display them with their information below the table name-->
-            {#if openTables.has(table[0])}
-              <ul class="list-disc pl-12">
-                {#each table[1] as column}
-                  <li class="text-(--navy) text-xl mb-2"> <strong>{column.column}:</strong> {column.type}, {column.nullable ? 'nullable' : 'required'}</li>
-                {/each}
-              </ul>
-            {/if}
-          </li>
-        {/each}
-      </ul>
+              <!-- if the table is opened -> iterate over the table's columns and display them with their information below the table name-->
+              {#if openTables.has(table[0])}
+                <ul class="list-disc pl-12">
+                  {#each table[1] as column}
+                    <li class="text-(--navy) text-xl mb-2"> <strong>{column.column}:</strong> {column.type}, {column.nullable ? 'nullable' : 'required'}</li>
+                  {/each}
+                </ul>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      {/if}
+
     </div>
   </div>
 
 
 <!-- Chat interface -->
-  <div class="h-full flex flex-col bg-[var(--white_background)] rounded-[2rem] p-8 overflow-hidden">
+  <div class="h-full flex flex-col bg-[var(--white_background)] p-8 overflow-hidden border-x-2 border-[var(--border_color)]">
     <!-- Chat Display: chat bubbles on the left and right depending on who sent the message (user vs. DataGator) -->
     <div bind:this={chatContainer} class="flex-grow overflow-y-auto pr-1">
       {#each chathistory as msg}
@@ -184,11 +233,38 @@
     </div>
 
     <!-- User Text Input Field -->
-    <div class="flex items-end border-4 border-[var(--light_blue)] rounded-[1.5rem] py-3 px-5 gap-4">
-      <button class="text-2xl text-[var(--navy)] cursor-pointer border-none bg-transparent p-0 mb-1">
+    <div bind:this={menuContainer} class="flex items-end border-4 border-[var(--light_blue)] rounded-[1.5rem] py-3 px-5 gap-4 relative flex-shrink-0 shadow-xl">
+      <button 
+        class="text-2xl text-[var(--navy)] cursor-pointer border-none bg-transparent p-0 mb-1 relative"
+        onclick={toggleMenu}
+      >
       ☰
       </button>
 
+      <!-- Dropdown Menu -->
+      {#if menuOpen}
+        <div class="absolute bottom-full left-0 mb-2 w-64 bg-[var(--white_background)] border-2 border-[var(--light_blue)] rounded-2xl shadow-md z-50 p-6">
+          <!-- Menu Item: Dark Mode Toggle -->
+          <div class="flex items-center justify-between">
+            <span class="text-[var(--navy)] font-medium text-lg">Dark Mode</span>
+            <!-- Toggle Switch -->
+            <button
+              onclick={() => toggleDarkMode()}
+              title="Toggle dark mode"
+              class={`relative inline-flex w-14 h-8 rounded-full transition-colors ${
+                darkMode ? 'bg-[var(--think-orange)]' : 'bg-[var(--light_blue)]'
+              }`}
+            >
+              <span
+                class={`absolute top-1 left-1 w-6 h-6 bg-white rounded-full transition-transform ${
+                  darkMode ? 'translate-x-6' : 'translate-x-0'
+                }`}
+              ></span>
+            </button>
+          </div>
+        </div>
+      {/if}
+      
       <!-- Input text field recalculates size whenever text gets written (through oninput); pressing Enter also sends the message-->
       <textarea 
         placeholder="Write a message..." 
@@ -216,8 +292,16 @@
 
 
   <!-- Plot Column -->
-  <div class="h-full flex flex-col bg-[var(--white_background)] rounded-[2rem] p-8 overflow-y-auto">
-    <h1 class="text-2xl text-(--navy) mb-4"><strong>Plots created by DataGator:</strong></h1>
-    <div bind:this={plotDiv}></div>
+  <div class="h-full flex flex-col bg-[var(--outer_column)] p-8 overflow-y-auto">
+    <!-- collapse right column on button click -->
+    <div class="flex justify-start">
+      <button class="cursor-pointer border-none bg-transparent p-0" onclick={() => toggleRightColumn()}>
+        <img width="40" height="40" src={showRightColumn ? "https://img.icons8.com/ios/50/close-pane.png" : "https://img.icons8.com/ios/50/open-pane.png"} alt={showRightColumn ? "open-pane" : "close-pane"}/>
+      </button>
+    </div>
+    {#if showRightColumn}
+      <h1 class="text-2xl text-(--navy) mb-4"><strong>Plots created by DataGator:</strong></h1>
+      <div bind:this={plotDiv}></div>
+    {/if}
   </div>
 </div>
