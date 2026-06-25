@@ -156,6 +156,14 @@
 
 @online{plotly, author = {Plotly Technologies Inc.}, title = {Collaborative data science}, publisher = {Plotly Technologies Inc.}, address = {Montreal, QC}, year = {2015}, url = {https://plot.ly} }
 
+@online{rockyt07_uber_sql_2026,
+  author  = {{rockyt07}},
+  title   = {Uber SQL database},
+  year    = {2026},
+  url     = {https://www.kaggle.com/datasets/rockyt07/uber-sql-database},
+  note    = {Kaggle dataset}
+}
+
 @misc{redis_docs,
 	author       = {{Redis Ltd.}},
 	title        = {Redis Documentation},
@@ -325,9 +333,9 @@ To facilitate reliable chart generation, the DataVis MCP Server performs the fol
 It verifies that the chart type is supported, all necessary columns required for the specified chart type are present and all column names exist in the data.
 A fuzzy matching algorithm based on the Levenshtein distance catches small errors made by the LLM, such as typos or synonyms, and automatically corrects them to the closest valid column name or chart type.
 
-\subsection{Data Tier}
+\subsubsection{Data Tier}
 
-Since the system should answer based on text requests, a structured data source is required. For this reason, the Kaggle dataset Uber SQL Database was selected (https://www.kaggle.com/datasets/rockyt07/uber-sql-database). It is a synthetic relational database that represents the main processes of a ride-sharing platform similar to Uber or Lyft.
+Since the system should answer based on text requests, a structured data source is required. For this reason, the Kaggle dataset Uber SQL Database was selected~\cite{rockyt07_uber_sql_2026}. It is a synthetic relational database that represents the main processes of a ride-sharing platform similar to Uber or Lyft.
 The dataset contains multiple connected tables, such as users, drivers, riders, locations, trips, payments, reviews, and cancellations. These tables are linked through primary keys and foreign keys, which makes it possible to combine information from different entities in a consistent way. Because of this structure, the dataset is suitable for SQL queries, entity-relationship modeling, and analytical tasks. An overview over the database tables and their connections can be seen in Figure \ref{fig:databaseerdiagramfinal}.
 
 \begin{figure*}[ht]
@@ -342,7 +350,6 @@ The locations table also adds important context, since it contains zone names, c
 
 To store the data, a PostgreSQL database is used in the project. Based on the provided PostgreSQL Docker image, the database container is started together with the other project containers by using Docker Compose. During the startup process, the provided \texttt{schema.sql} script is executed automatically, so that the database schema and the initial dataset are created directly when the container starts.
 
-
 \subsubsection{Redis Storage}
 
 To enable the caching functionality of the MCP Servers, an Alpine-based Redis instance is utilized~\cite{redis_docs}.
@@ -350,11 +357,12 @@ To enable the caching functionality of the MCP Servers, an Alpine-based Redis in
 The cache operates as follows:
 \begin{enumerate}
     \item When the \texttt{exec\_query} tool on the SQL MCP server retrieves data from PostgreSQL, the full query result is immediately saved into Redis under a unique key pattern (\texttt{query\_result:\{id\}}).
+    \item Since the cached data may be required by the DataVis MCP Server, all query results are always written to Redis before being returned to the LLM (expires after 5min).
+    \item To avoid straining the context window with long query results, outputs with more than 10 rows are returned to the LLM only as a compact summary with basic statistics and a few example rows, while smaller results are returned in full.
     \item To ensure efficient memory management, all cached datasets are only retained for $\tau = 300$ seconds.
 \end{enumerate}
 
 This implementation serves as a lightweight and fast solution for caching query results, and is therefore integral for the functionality of the DataVis MCP Server.
-
 \section{Discussion}
 
 Although the development of a functional assistant architecture was achieved, there are still multiple limitations to consider. These limitations are mostly centered around expanding the LLM functionality and state management. 
