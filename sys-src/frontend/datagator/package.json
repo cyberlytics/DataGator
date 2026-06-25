@@ -41,6 +41,7 @@
 		"vitest-browser-svelte": "^2.1.0"
 	},
 	"dependencies": {
+		"marked": "^18.0.5",
 		"plotly.js-dist-min": "^3.6.0"
 	}
 }
