@@ -11,7 +11,7 @@
 % EDIT THESE:
 
 \cstechrepAuthorListTex{Bastian Bauer, Raphael Balzer, Maximilian Brenner, Sven Kilimann,\\ Eva-Maria Maurer, Christoph P.\ Neumann\,\orcidlink{0000-0002-5936-631X}}
-\cstechrepAuthorListBib{Vorname1 Nachname1 and Vorname2 Nachname2 and Vorname3 Nachname3 and Vorname4 Nachname4 and Vorname5 Nachname5 and Vorname6 Nachname6 and Christoph P. Neumann}
+\cstechrepAuthorListBib{Bastian Bauer and Raphael Balzer and Maximilian Brenner and Sven Kilimann and Eva-Maria Maurer and Christoph P. Neumann}
 
 % Capitalization: https://capitalizemytitle.com/style/Chicago/
 \cstechrepTitleTex{DataGator: An Agentic Data Analysis Assistant for Natural Language Queries}
@@ -65,13 +65,6 @@
   note         = {Accessed: \text{2026-06-26}}
 }
 
-@inproceedings{kwon2023efficient,
-	title={Efficient Memory Management for Large Language Model Serving with PagedAttention},
-	author={Woosuk Kwon and Zhuohan Li and Siyuan Zhuang and Ying Sheng and Lianmin Zheng and Cody Hao Yu and Joseph E. Gonzalez and Hao Zhang and Ion Stoica},
-	booktitle={Proceedings of the ACM SIGOPS 29th Symposium on Operating Systems Principles},
-	year={2023}
-}
-
 @misc{ollama2025,
 	author       = {{Ollama}},
 	title        = {Ollama: Get up and running with large language models},
@@ -79,15 +72,6 @@
 	url          = {https://github.com/ollama/ollama},
 	note         = {last accessed: 2026-01-03},
 	howpublished = {GitHub Repository}
-}
-
-@software{openai_gpt5_2026,
-	author       = {{OpenAI}},
-	title        = {{GPT-5: Large Language Model}},
-	year         = {2026},
-	url          = {https://chat.openai.com/},
-	version      = {GPT-5},
-	note         = {Accessed: 2026-05-01}
 }
 
 @software{postgresql16,
@@ -98,7 +82,7 @@
 	note    = {Open-source relational database system}
 }
 
-@inproceedings{10.1145/3665939.3665962,
+@inproceedings{llm4vis,
 	author = {Beasley, Cole and Abouzied, Azza},
 	title = {Pipe(line) Dreams: Fully Automated End-to-End Analysis and Visualization},
 	year = {2024},
@@ -213,6 +197,16 @@
 	note     = {[Online]}
 }
 
+@misc{qwen25_report,
+  title        = {Qwen2.5 Technical Report},
+  author       = {{Alibaba Cloud}},
+  year         = {2024},
+  eprint       = {2412.15115},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.CL},
+  url          = {https://arxiv.org/abs/2412.15115}
+}
+
 @online{rockyt07_uber_sql_2026,
   author  = {{rockyt07}},
   title   = {Uber SQL database},
@@ -222,11 +216,11 @@
 }
 
 @misc{redis_docs,
-	author       = {{Redis Ltd.}},
-	title        = {Redis Documentation},
-	year         = {2026},
-	url          = {https://redis.io/docs/},
-	note         = {Accessed: 2026-06-23}
+	author = {{Redis Ltd.}},
+	title = {Redis Documentation},
+	year = {2026},
+	url = {https://redis.io/docs/},
+	note = {Accessed: 2026-06-23}
 }
 
 \end{filecontents}
@@ -260,7 +254,7 @@
 
 \begin{abstract}
 We introduce DataGator, a conversational assistant built as an autonomous, containerized data science system that allows non-technical users to query relational databases using natural language.
-The system autonomously discovers database schemas, generates SQL queries, and invokes visualization templates to present analytical charts.
+The system autonomously fetches database schemas, generates SQL queries, and invokes visualization templates to present analytical charts.
 In addition, it uses the Model Context Protocol to establish a standardized, bidirectional communication framework between a large language model and specialized microservices. 
 DataGator is designed as a containerized microservice architecture to isolate core functionalities such as SQL query generation and data visualization into distinct execution environments. Implementing these cloud-native design principles results in a secure, scalable, and easy-to-deploy tool for automated data analysis.
 \end{abstract}
@@ -277,7 +271,7 @@ While dashboards and business intelligence tools have significantly improved acc
 DataGator aims to improve on the steep learning curves by creating a user-friendly web application 
 that allows users to interact with their data using natural language only.
 DataGator addresses this by allowing users to ask questions about their data through a chatbot powered by a Large Language Model (LLM), therefore skipping more difficult steps like the need to write code, understand query languages, or navigate complex dashboards.
-On top of a chat interface, 
+In addition to a chat interface, 
 the application provides visualizations to help users quickly grasp trends and insights.
 
 This functionality is achieved by designing an agentic architecture, implying the system can autonomously 
@@ -289,10 +283,10 @@ ensuring a seamless and efficient data analysis experience~\cite{mcp_spec}.
 
 \section{Related Work}
 Recent research in LLM-based data analysis focuses on bridging the gap between natural language and structured insights through specialized architectures. For example, while InsightPilot~\cite{ma2023demonstrationinsightpilotllmempoweredautomated} introduces analysis actions to navigate datasets without context window limitations, Talk2Data~\cite{awad2025multimodalconversationalagenttabular} utilizes a multimodal orchestration loop to support voice inputs and sandboxed code execution.
-LLM4Vis~\cite{kwon2023efficient} further automates the process by using sequential prompting to handle the entire pipeline from goal-setting to visualization interpretation,
+LLM4Vis~\cite{llm4vis} further automates the process by using sequential prompting to handle the entire pipeline from goal-setting to visualization interpretation,
 and VizGen~\cite{fernando2025vizgendataexplorationvisualization} employs a multi-agent framework to synthesize data facts with external web context for enriched explanations. 
 These systems collectively transition from more simply designed text-to-SQL architectures toward autonomous, multi-turn, and multimodal analytical agents.
-Expanding upon these advancements, we aim to build a lightweight, user-friendly application optimized to achieve high performance even with smaller language models (e.g. 4B parameters). 
+Expanding upon these advancements, we aim to build a lightweight, user-friendly application optimized to achieve high performance even with smaller language models (e.g. 7B parameters). 
 Furthermore, DataGator focuses on scalability, extensibility and interoperability by implementing an MCP architecture.
 
 \section{Architectural Goals} % \textbar{} \textquote{Architekturziele}}
@@ -308,7 +302,7 @@ The design should cover core architectural goals, technical preconditions, and n
 \section{Architecture of DataGator}
 
 \subsection{Overall System} %\textbar{} \textquote{Gesamtsystem}}
-Docker and Docker Compose are used to ensure modularity and scalability~\cite{docker1,docker-compose1}. This allows to distribute system responsibilities across six distinct containers: one each for the GUI, the orchestrator, the LLM, the SQL MCP server, the database, and the DataVis MCP server. At the highest level is the GUI, which receives user requests and sends them to the orchestrator. The orchestrator acts as the central coordinator: it receives requests from the GUI, the LLM, and the MCP servers, determines the destination for the data, and routes it accordingly. At the lowest level are the MCP servers. One is responsible for executing SQL SELECT queries from the LLM and sending the resulting data back to the LLM via the orchestrator. The DataVis MCP server, on the other hand, receives data and generates the corresponding visual charts. Figure \ref{fig:datagatorarchitecturelogos} shows the overall system architecture.
+Docker and Docker Compose are used to ensure modularity and scalability~\cite{docker1,docker-compose1}. This allows for the distribution of system responsibilities across six distinct containers: one each for the GUI, the orchestrator, the LLM, the SQL MCP server, the database, and the DataVis MCP server. At the highest level is the GUI, which receives user requests and sends them to the orchestrator. The orchestrator acts as the central coordinator: it receives requests from the GUI, the LLM, and the MCP servers, determines the destination for the data, and routes it accordingly. At the lowest level are the MCP servers. One is responsible for executing SQL SELECT queries from the LLM and sending the resulting data back to the LLM via the orchestrator. The DataVis MCP server, on the other hand, receives data and generates the corresponding visual charts. Figure \ref{fig:datagatorarchitecturelogos} shows the overall system architecture.
 
 \begin{figure*}[hb]
 	\centering
@@ -325,7 +319,7 @@ The left column shows a tree view of the database and allows the user to click t
 
 The chat window has a simple text input located at the bottom where the user can enter their prompt and either press the send button or the \emph{Enter} key to send it. The input box expands upwards when the message gets longer, up to a maximum of four lines of text. If the message is even longer, the size stays the same, and the user can instead scroll through their input text. The user's message appears in a chat bubble on the right half of the chat window after sending. While awaiting a response from the backend, the chat window displays an amber loading message: \textit{DataGator is thinking...}, which disappears when the reply gets displayed in an incoming chat bubble. The answer bubbles appear on the left half of the window and are colored a light blue. The replies from DataGator are sent in Markdown format and are then parsed into HTML to be displayed in the bubbles. The chat bubbles adjust their size dynamically according to their content. In addition, below each bubble, the time at which the message was sent is displayed.
 
-The chart window displays plots that are created by DataGator. They are displayed using Plotly~\cite{plotly} and therefore support standard interactive functions provided by the library, like \emph{Downloading as PNG}, \emph{Zooming}, \emph{Panning}, and selecting specific parts of the chart. 
+The chart window displays plots that are created by DataGator. They are displayed using Plotly~\cite{plotly} and therefore support standard interactive functions provided by the library, like downloading as PNG, zooming, panning, and selecting specific parts of the chart. 
 
 To the left of the input field, a settings button opens a menu that allows the user to toggle between light and dark mode. 
 
@@ -340,7 +334,7 @@ The orchestrator serves as the central coordinator of the system. Implemented as
 
 Upon initialization, it loads the MCP server addresses from the Docker Compose environment and instantiates an \texttt{LLMHandler} object to manage communication with the LLM. If the orchestrator is executed outside a Docker environment, predefined localhost addresses are assigned as fallbacks. Communication with the MCP servers is handled via Server-Sent Events (SSE). Additionally, the system configures logging and compiles the LangGraph execution plan during startup. This compilation defines the state graph's nodes and edges, establishing the routing logic. Consequently, network traffic is systematically routed back to the LLM after initialization or tool execution. The LLM's responses are evaluated to determine whether further tool invocations are required or if the generated text should be forwarded directly to the GUI as the final output.
 
-The \texttt{LLMHandler} uses LangChain's Ollama integration to communicate with the LLM. The class contains two core functions: The standard and synchronous function returns the LLM's complete response in one return variable. The second function, currently unused, is a stream function that could stream the response token by token to the orchestrator or the frontend.
+The \texttt{LLMHandler} uses LangChain's Ollama integration to communicate with the LLM which is hosted within a dedicated Ollama~\cite{ollama2025} container. In this setup, we use the \texttt{Qwen2.5:7b} model~\cite{qwen25_report}. The class contains two core functions: The standard and synchronous function returns the LLM's complete response in one return variable. The second function, currently unused, is a stream function that could stream the response token by token to the orchestrator or the frontend.
 
 Incoming user requests are processed by the FastAPI \texttt{/route} endpoint. Prior to forwarding the payload to the LLM, the orchestrator dynamically discovers the available tools from the MCP servers. This ensures the LLM is always up to date. For each tool, the system loads its name, description, and input schema. This discovery process is executed anew for every incoming request. This design enables the orchestrator to adapt flexibly to MCP server interface changes.
 
@@ -378,7 +372,7 @@ Therefore, the following design choices were made:
 \end{enumerate}
 
 \paragraph{Plotting Framework}
-The DataVis MCP Server uses the Plotly library to generate charts~\cite{plotly}. Precisely, the \texttt{plotly.graph\_objects} module is utilized because it allows for a low-level control and also supports raw Python objects as input.
+The DataVis MCP Server uses the Plotly library to generate charts~\cite{plotly}. Precisely, the \texttt{plotly.graph\_objects} module is utilized because it allows for low-level control and also supports raw Python objects as input.
 This is very useful, because the query results from the database can directly be passed without any additional transformation.
 
 \paragraph{Parameter Validation}
@@ -389,7 +383,7 @@ A fuzzy matching algorithm based on the Levenshtein distance catches small error
 \subsection{Data Tier}
 \subsubsection{Relational Database}
 Since the system should answer based on text requests, a structured data source is required. For this reason, the Kaggle dataset Uber SQL Database was selected~\cite{rockyt07_uber_sql_2026}. It is a synthetic relational database that represents the main processes of a ride-sharing platform similar to Uber or Lyft.
-The dataset contains multiple connected tables, such as users, drivers, riders, locations, trips, payments, reviews, and cancellations. These tables are linked through primary keys and foreign keys, which makes it possible to combine information from different entities in a consistent way. Because of this structure, the dataset is suitable for SQL queries, entity-relationship modeling, and analytical tasks. An overview over the database tables and their connections can be seen in Figure \ref{fig:databaseerdiagramfinal}.
+The dataset contains multiple connected tables, such as users, drivers, riders, locations, trips, payments, reviews, and cancellations. These tables are linked through primary keys and foreign keys, which makes it possible to combine information from different entities in a consistent way. Because of this structure, the dataset is suitable for SQL queries, entity-relationship modeling, and analytical tasks. An overview of the database tables and their connections can be seen in Figure \ref{fig:databaseerdiagramfinal}.
 
 \begin{figure*}[ht]
 	\centering
@@ -401,7 +395,7 @@ The dataset contains multiple connected tables, such as users, drivers, riders, 
 A central table in the dataset is the trips table. It connects riders, drivers, pickup and dropoff locations, and also stores trip-related information such as request time, start time, completion time, status, distance, duration, base fare, surge multiplier, total fare, and payment method. This is useful because many realistic user questions can be answered by joining trip data with user, driver, payment, or location data.
 The locations table also adds important context, since it contains zone names, cities, coordinates, and location types such as residential, commercial, airport, or transit hub. This allows the system not only to retrieve raw trip information, but also to answer questions with some spatial and semantic context. In addition, the payments, reviews, and cancellations tables make it possible to analyze financial transactions, user feedback, and failed ride events.
 
-To store the data, a PostgreSQL database is used in the project~\cite{postgresql16}. Based on the provided PostgreSQL Docker image, the database container is started together with the other project containers by using Docker Compose. During the startup process, the provided \texttt{schema.sql} script is executed automatically, so that the database schema and the initial dataset are created directly when the container starts.
+To store the data, a PostgreSQL~\cite{postgresql16} database is used in the project. Based on the provided PostgreSQL Docker image, the database container is started together with the other project containers by using Docker Compose. During the startup process, the provided \texttt{schema.sql} script is executed automatically, so that the database schema and the initial dataset are created directly when the container starts.
 
 \subsubsection{Redis Storage}
 
@@ -410,7 +404,7 @@ To enable the caching functionality of the MCP Servers, an Alpine-based Redis in
 The cache operates as follows:
 \begin{enumerate}
     \item When the \texttt{exec\_query} tool on the SQL MCP server retrieves data from PostgreSQL, the full query result is immediately saved into Redis.
-    \item To ensure efficient memory management, all cached datasets are only retained for $\tau = 300$ seconds.
+    \item To ensure efficient memory management, all cached datasets are only retained for five minutes.
 \end{enumerate}
 
 This implementation serves as a lightweight and fast solution for caching query results, and is therefore integral for the functionality of the DataVis MCP Server.
@@ -420,7 +414,7 @@ This implementation serves as a lightweight and fast solution for caching query 
 Although the development of a functional assistant architecture was achieved, there are still multiple limitations to consider. These limitations are mostly centered around expanding the LLM functionality and state management. 
 
 \subsection{LLM-MCP Interplay and Context Management}
-The interaction between the local small-parameter LLM ($4\text{B}$--$7\text{B}$) and the dynamic MCP tool registry turned out to be considerably more complex than expected. The main source of problems is the naive message history truncation that is currently implemented in the orchestrator, which causes two distinct issues.
+The interaction between the local small-parameter LLM and the dynamic MCP tool registry turned out to be considerably more complex than expected. The main source of problems is the naive message history truncation that is currently implemented in the orchestrator, which causes two distinct issues.
 
 The first is context invalidation. Because the truncation simply slices the message window at an arbitrary point, it can sever the connection between an \texttt{AIMessage} (the tool call) and its corresponding \texttt{ToolMessage} (the result). This causes immediate API execution failures.
 
@@ -436,7 +430,8 @@ Overall, DataGator provides a helpful assistance system to query a database usin
 
 As stated in the Discussion, the biggest possible improvement in future work would be further development of the LLM context management to improve performance. Another overall improvement would be the addition of previous chat management. This would require a way to store a user's chats, which requires some form of login functionality. A list of previous chat sessions could be saved per user, enabling them to return to previous chats and continue or delete them.
 
-The frontend can be expanded on in multiple ways. The first and most obvious one is expanding the thought process display. Instead of the generic \textit{DataGator is thinking...} message, a more detailed breakdown of what the orchestrator is doing could be displayed. This way, the user can follow the thought process and understand what is happening in the background, instead of just seeing the final result. Furthermore, a clearer error message display can be added, showing a difference between an error reaching the orchestrator and an internal error that occurred when processing the user's request. Finally, the tree view of the database can be expanded with a secondary view to toggle, which shows a preview of the table rows with their values instead of just the column names with their type and nullability. This feature would allow the user to have a perfunctory view of the data. 
+The frontend can be expanded on in multiple ways. The first and most obvious one is expanding the thought process display. Instead of the generic \textit{DataGator is thinking...} message, a more detailed breakdown of what the orchestrator is doing could be displayed. This way, the user can follow the thought process and understand what is happening in the background, instead of just seeing the final result. Furthermore, a clearer error message display can be added, showing a difference between an error reaching the orchestrator and an internal error that occurred when processing the user's request. 
+Regarding the display of the final message, the \texttt{LLMHandler's} response streaming functionality could be implemented in future iterations. Finally, the tree view of the database can be expanded with a secondary view to toggle, which shows a preview of the table rows with their values instead of just the column names with their type and nullability. This feature would allow the user to have a perfunctory view of the data. 
 
 Another possibility for future work is the deployment of the application to the cloud. The local LLM backend could be replaced with a cloud-based provider. In addition, switching between different models could add to the user experience and individuality. 
 
