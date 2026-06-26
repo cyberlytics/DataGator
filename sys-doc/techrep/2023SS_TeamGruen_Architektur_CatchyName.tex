@@ -296,7 +296,7 @@ Expanding upon these advancements, we aim to build a lightweight, user-friendly 
 Furthermore, DataGator focuses on scalability, extensibility and interoperability by implementing an MCP architecture.
 
 \section{Architectural Goals} % \textbar{} \textquote{Architekturziele}}
-The desing should cover core architectural goals, technical preconditions, and non-functional requirements:
+The design should cover core architectural goals, technical preconditions, and non-functional requirements:
 
 \begin{itemize}
 	\item \textbf{System Context:} The user interacts only with the Graphical User Interface (GUI), which is connected to the backend.
@@ -323,7 +323,7 @@ The DataGator frontend consists of exactly one main page. This page is split int
 
 The left column shows a tree view of the database and allows the user to click through and view the data structure (i.e., the tables, their columns, and their data types) directly without having to interact with the chat window, which occupies the central column. 
 
-The chat window has a simple text input located at the bottom where the user can enter their prompt and either press the send button or the \emph{Enter} key to send it. The input box expands upwards when the message gets longer, up to a maximum of four lines of text. If the message is even longer, the size stays the same, and the user can instead scroll through their input text. The user's message appears in a chat bubble on the right half of the chat window after sending. While awaiting a response from the backend, the chat window displays an amber loading message: \textit{DataGator is thinking...}, which disappears when the reply gets displayed in an incoming chat bubble. The answer bubbles appear on the left half of the window and are colored a light blue. The replies from DataGator are sent in markdown format and are then parsed into HTML to be displayed in the bubbles. The chat bubbles adjust their size dynamically according to their content. In addition, below each bubble, the time at which the message was sent is displayed.
+The chat window has a simple text input located at the bottom where the user can enter their prompt and either press the send button or the \emph{Enter} key to send it. The input box expands upwards when the message gets longer, up to a maximum of four lines of text. If the message is even longer, the size stays the same, and the user can instead scroll through their input text. The user's message appears in a chat bubble on the right half of the chat window after sending. While awaiting a response from the backend, the chat window displays an amber loading message: \textit{DataGator is thinking...}, which disappears when the reply gets displayed in an incoming chat bubble. The answer bubbles appear on the left half of the window and are colored a light blue. The replies from DataGator are sent in Markdown format and are then parsed into HTML to be displayed in the bubbles. The chat bubbles adjust their size dynamically according to their content. In addition, below each bubble, the time at which the message was sent is displayed.
 
 The chart window displays plots that are created by DataGator. They are displayed using Plotly~\cite{plotly} and therefore support standard interactive functions provided by the library, like \emph{Downloading as PNG}, \emph{Zooming}, \emph{Panning}, and selecting specific parts of the chart. 
 
@@ -363,17 +363,17 @@ After that, the Python library \texttt{psycopg2} is used to establish a connecti
 
 \subsubsection{DataVis MCP Server}
 
-Analogous to the SQL MCP Server, the DataVis Server is designed as an individual microservice using the \texttt{FastMCP} framework.
+Analogous to the SQL MCP Server, the DataVis MCP Server is designed as an individual microservice using the \texttt{FastMCP} framework.
 It exposes a \texttt{create\_chart} tool that enables the LLM to generate charts based on recent query results.
 For reliable functionality, it is critical that the LLM does not have to pass raw query results as an input, since it would be unable to handle a high number of rows.
 Even for small query results, say only ten rows, we can't guarantee that the LLM always passes them in the correct format without any errors.
-Furthermore, demanding the LLM to relay entire query results would also negatively impact its ability to correctly pass other necessary paramters, such as the chart type.
+Furthermore, demanding the LLM to relay entire query results would also negatively impact its ability to correctly pass other necessary parameters, such as the chart type.
 Aside from this, after successfully generating a chart, rendering the chart inside of the MCP Server and returning a large HTML-element to the orchestrator would be inefficient.
 Therefore, the following design choices were made:
 
 \begin{enumerate}
     \item \textbf{Cache Integration:} The tool does not expose a data parameter, but instead loads query results from the cache initialized by the SQL MCP Server.
-    \item \textbf{Simple Arguments:} Only the cache-ID of the query result, the chart type, title, x-axis column as well as y-axis column are required, which is easy for the LLM to pass correctly.
+    \item \textbf{Simple Arguments:} Only the cache ID of the query result, the chart type, title, x-axis column as well as y-axis column are required, which is easy for the LLM to pass correctly.
     \item \textbf{Chart-Rendering:} The tool returns a lightweight JSON object containing all necessary information to render the chart. The chart is only rendered by the frontend.
 \end{enumerate}
 
@@ -383,7 +383,7 @@ This is very useful, because the query results from the database can directly be
 
 \paragraph{Parameter Validation}
 To facilitate reliable chart generation, the DataVis MCP Server performs the following validation steps before attempting to create a chart:
-it verifies that the chart type is supported, all necessary columns required for the specified chart type are present and all column names exist in the data.
+it verifies that the chart type is supported, all necessary columns required for the specified chart type are present, and all column names exist in the data.
 A fuzzy matching algorithm based on the Levenshtein distance catches small errors made by the LLM, such as typos or synonyms, and automatically corrects them to the closest valid column name or chart type.
 
 \subsection{Data Tier}
