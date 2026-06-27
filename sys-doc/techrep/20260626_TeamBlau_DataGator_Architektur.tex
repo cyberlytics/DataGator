@@ -1,0 +1,471 @@
+\PassOptionsToPackage{type=CC,modifier=by,version=4.0}{doclicense}
+\documentclass[conference,a4paper]{cs-techrep}
+\pdfoutput=1 % pdflatex hint for arxiv.org (within first 5 lines)
+
+% Class cs-techrep.cls loads biblatex / biber with predefined options
+\addbibresource{embedded.bib}       % its content is declared below, embedded within this tex-file
+\addbibresource{webdev_commons.bib} % includes REST, React, Angular, Vue, Svelte, Docker, AWS-*, Socket.IO, and many more!
+\addbibresource{cpn_all_all.bib}    % includes all previous CyberLytics@OTH-AW technical reports
+
+% ======================================================================
+% EDIT THESE:
+
+\cstechrepAuthorListTex{Bastian Bauer, Raphael Balzer, Maximilian Brenner, Sven Kilimann,\\ Eva-Maria Maurer, Christoph P.\ Neumann\,\orcidlink{0000-0002-5936-631X}}
+\cstechrepAuthorListBib{Bastian Bauer and Raphael Balzer and Maximilian Brenner and Sven Kilimann and Eva-Maria Maurer and Christoph P. Neumann}
+
+% Capitalization: https://capitalizemytitle.com/style/Chicago/
+\cstechrepTitleTex{DataGator: An Agentic Data Analysis Assistant for Natural Language Queries}
+ % IF you need manual linebreaks in the titel, then clone the title without linebreaks for BibTeX:
+\cstechrepTitleBib{{\cstechrepTitleTex}}
+
+\cstechrepDepartment{CyberLytics\-/Lab at the Department of Electrical Engineering, Media, and Computer Science}
+%\cstechrepDepartment{CyberLytics\-/Lab an der Fakultät Elektrotechnik, Medien und Informatik} % DE
+\cstechrepInstitution{Ostbayerische Technische Hochschule Amberg\-/Weiden}
+\cstechrepAddress{Amberg, Germany}
+%\cstechrepAddress{Amberg, Deutschland} % DE
+\cstechrepType{Technical Report}
+%\cstechrepType{Technischer Bericht} % DE
+\cstechrepYear{2026}
+\cstechrepMonth{6}
+\cstechrepNumber{CL-TR-\cstechrepYear{}-42}
+\cstechrepLang{english}  % en-US
+%\cstechrepLang{ngerman} % DE
+
+% Special remark on babel/csquotes terminology in regard with US-vs-UK:
+% en-US  = [english]/[american]/[usenglish] (+ [canadian])
+% en-UK  =           [british] /[ukenglish] (+ [australian]) <OXFORD>
+% For cs-techrep (like ACM), the recommended english variant is en-US!
+
+% DO NOT DELETE THIS:
+\filecontentsForceExpansion|[] % force command expansion inside a filecontents* environment
+\begin{filecontents*}[overwrite]{selfref.bib}
+    @TECHREPORT{selfref,
+        author = {|cstechrepAuthorListBib},
+        title  = {\cstechrepTitleBib},
+        institution = {\cstechrepInstitution, \cstechrepDepartment},
+        type   = {\cstechrepType},
+        number = {\cstechrepNumber},
+        year   = {|cstechrepYear},
+        month  = {|cstechrepMonth},
+        langid  = {|cstechrepLang},
+    }
+\end{filecontents*}
+
+% ======================================================================
+% EDIT THIS:
+
+\begin{filecontents}[overwrite]{embedded.bib}
+
+@electronic{mcp_spec,
+  author       = {{Agentic AI Foundation}},
+  title        = {Model Context Protocol (MCP) Specification},
+  url          = {https://modelcontextprotocol.io/specification/},
+  year         = {2025},
+  month        = nov,
+  note         = {Accessed: \text{2026-06-26}}
+}
+
+@misc{ollama2025,
+	author       = {{Ollama}},
+	title        = {Ollama: Get up and running with large language models},
+	year         = {2025},
+	url          = {https://github.com/ollama/ollama},
+	note         = {last accessed: 2026-01-03},
+	howpublished = {GitHub Repository}
+}
+
+@software{postgresql16,
+	author  = {{PostgreSQL Global Development Group}},
+	title   = {{PostgreSQL 16}},
+	year    = {2023},
+	url     = {https://www.postgresql.org/},
+	note    = {Open-source relational database system}
+}
+
+@inproceedings{llm4vis,
+	author = {Beasley, Cole and Abouzied, Azza},
+	title = {Pipe(line) Dreams: Fully Automated End-to-End Analysis and Visualization},
+	year = {2024},
+	isbn = {9798400706936},
+	publisher = {Association for Computing Machinery},
+	address = {New York, NY, USA},
+	url = {https://doi.org/10.1145/3665939.3665962},
+	doi = {10.1145/3665939.3665962},
+	booktitle = {Proceedings of the 2024 Workshop on Human-In-the-Loop Data Analytics},
+	pages = {1–7},
+	numpages = {7},
+	location = {Santiago, AA, Chile},
+	series = {HILDA  24}
+}
+
+@misc{ma2023demonstrationinsightpilotllmempoweredautomated,
+	title={Demonstration of InsightPilot: An LLM-Empowered Automated Data Exploration System}, 
+	author={Pingchuan Ma and Rui Ding and Shuai Wang and Shi Han and Dongmei Zhang},
+	year={2023},
+	eprint={2304.00477},
+	archivePrefix={arXiv},
+	primaryClass={cs.DB},
+	url={https://arxiv.org/abs/2304.00477}, 
+}
+
+@misc{awad2025multimodalconversationalagenttabular,
+	title={A Multimodal Conversational Agent for Tabular Data Analysis}, 
+	author={Mohammad Nour Al Awad and Sergey Ivanov and Olga Tikhonova and Ivan Khodnenko},
+	year={2025},
+	eprint={2511.18405},
+	archivePrefix={arXiv},
+	primaryClass={cs.AI},
+	url={https://arxiv.org/abs/2511.18405}, 
+}
+
+@misc{fernando2025vizgendataexplorationvisualization,
+	title={VizGen: Data Exploration and Visualization from Natural Language via a Multi-Agent AI Architecture}, 
+	author={Sandaru Fernando and Imasha Jayarathne and Sithumini Abeysekara and Shanuja Sithamparanthan and Thushari Silva and Deshan Jayawardana},
+	year={2025},
+	eprint={2509.22218},
+	archivePrefix={arXiv},
+	primaryClass={cs.MA},
+	url={https://arxiv.org/abs/2509.22218}, 
+}
+
+@Online{sveltekit1,
+  author = {Rich Harris},
+  note = {[Online]},
+  title = {Svelte Kit: {T}he fastest way to build {S}velte Apps},
+  url = {https://kit.svelte.dev/},
+}
+
+@Online{python1,
+  author = {Guido van Rossum},
+  note = {[Online]},
+  title = {Python},
+  url = {https://www.python.org},
+}
+
+
+@Online{docker1,
+  author = {Docker},
+  note = {[Online]},
+  title = {Docker: Accelerated Container Application Development},
+  url = {https://www.docker.com/},
+}
+
+@Online{docker-compose1,
+  author = {Docker},
+  note = {[Online]},
+  title = {Compose: Defining and Running Multi-Container Docker Applications},
+  url = {https://docs.docker.com/compose/},
+}
+
+@online{plotly, author = {Plotly Technologies Inc.}, title = {Collaborative data science}, publisher = {Plotly Technologies Inc.}, address = {Montreal, QC}, year = {2015}, url = {https://plot.ly} }
+
+@online{colors,
+    author = {{Color Hunt}},
+    title  = {{Color Hunt}},
+    url    = {https://colorhunt.co/palette/1a3263547792fab95be8e2db},
+    year = {2026}
+}
+
+@Online{fastapi1,
+  author = {Sebastián Ramírez},
+  note = {[Online]},
+  title = {FastAPI},
+  url = {https://fastapi.tiangolo.com/},
+}
+
+@software{langchain2022,
+  author       = {Harrison Chase},
+  title        = {LangChain},
+  year         = {2022},
+  url          = {https://github.com/langchain-ai/langchain},
+  note         = {Accessed: 2026-06-26}
+}
+
+@software{langgraph2024,
+  author       = {LangChain AI and LangGraph Contributors},
+  title        = {LangGraph: Building stateful, multi-actor applications with LLMs},
+  year         = {2024},
+  url          = {https://github.com/langchain-ai/langgraph},
+  note         = {Accessed: 2026-06-26}
+}
+
+@misc{langgraph_api,
+	author   = {{LangChain}},
+	title    = {LangGraph API overview: Recursion Limit},
+	year     = {2026},
+	url      = {https://docs.langchain.com/oss/javascript/langgraph/graph-api#recursion-limit},
+	note     = {[Online]}
+}
+
+@misc{qwen25_report,
+  title        = {Qwen2.5 Technical Report},
+  author       = {{Alibaba Cloud}},
+  year         = {2024},
+  eprint       = {2412.15115},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.CL},
+  url          = {https://arxiv.org/abs/2412.15115}
+}
+
+@online{rockyt07_uber_sql_2026,
+  author  = {{rockyt07}},
+  title   = {Uber SQL database},
+  year    = {2026},
+  url     = {https://www.kaggle.com/datasets/rockyt07/uber-sql-database},
+  note    = {Kaggle dataset}
+}
+
+@misc{redis_docs,
+	author = {{Redis Ltd.}},
+	title = {Redis Documentation},
+	year = {2026},
+	url = {https://redis.io/docs/},
+	note = {Accessed: 2026-06-23}
+}
+
+\end{filecontents}
+
+\usepackage{fontawesome} % i.a., \faWarning{}
+\usepackage{relsize}     % i.a., \textsmaller{...}
+\usepackage{lipsum}      % for blindtext
+\usepackage{graphicx}
+
+% ======================================================================
+
+% cf. https://ctan.org/pkg/acronym
+% Usage:
+% singular, within sentence       = \ac{gui}
+% singular, beginning of sentence = \Ac{gui}
+% plural, within sentence         = \acp{gui}
+% plural, beginning of sentence   = \Acp{gui}
+\begin{acronym}
+    \acro{gui}[GUI]{Graphical User Interface}
+    \acro{ide}[IDE]{Integrated Development Environment}
+\end{acronym}
+
+% https://www.silbentrennung24.de/
+% https://www.hyphenation24.com/
+\hyphenation{block-chain block-chains Ethe-re-um}
+
+\begin{document}
+\selectlanguage{\cstechrepLang}
+
+\maketitle
+
+\begin{abstract}
+We introduce DataGator, a conversational assistant built as an autonomous, containerized data science system that allows non-technical users to query relational databases using natural language.
+The system autonomously fetches database schemas, generates SQL queries, and invokes visualization templates to present analytical charts.
+In addition, it uses the Model Context Protocol to establish a standardized, bidirectional communication framework between a large language model and specialized microservices. 
+DataGator is designed as a containerized microservice architecture to isolate core functionalities such as SQL query generation and data visualization into distinct execution environments. Implementing these cloud-native design principles results in a secure, scalable, and easy-to-deploy tool for automated data analysis.
+\end{abstract}
+
+% A list of IEEE Computer Society appoved keywords can be obtained at
+% http://www.computer.org/mc/keywords/keywords.htm
+\begin{IEEEkeywords}
+Agentic AI, Data Analysis, MCP.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Nowadays, data-driven decision-making is often impaired not by a lack of data, but instead by the technical expertise required to analyze it.
+While dashboards and business intelligence tools have significantly improved accessibility, they still require users to possess a high level of know-how to use them effectively.
+DataGator aims to improve on the steep learning curves by creating a user-friendly web application 
+that allows users to interact with their data using natural language only.
+DataGator addresses this by allowing users to ask questions about their data through a chatbot powered by a Large Language Model (LLM), therefore skipping more difficult steps like the need to write code, understand query languages, or navigate complex dashboards.
+In addition to a chat interface, 
+the application provides visualizations to help users quickly grasp trends and insights.
+
+This functionality is achieved by designing an agentic architecture, implying the system can autonomously 
+determine the necessary steps to answer a user's query. 
+The agent performs actions such as generating and executing 
+SQL queries, using tools to understand the database schema and creating suitable charts.
+The Model Context Protocol (MCP) is leveraged to better structure the interaction between the user, the agent, and the tools,
+ensuring a seamless and efficient data analysis experience~\cite{mcp_spec}.
+
+\section{Related Work}
+Recent research in LLM-based data analysis focuses on bridging the gap between natural language and structured insights through specialized architectures. For example, while InsightPilot~\cite{ma2023demonstrationinsightpilotllmempoweredautomated} introduces analysis actions to navigate datasets without context window limitations, Talk2Data~\cite{awad2025multimodalconversationalagenttabular} utilizes a multimodal orchestration loop to support voice inputs and sandboxed code execution.
+LLM4Vis~\cite{llm4vis} further automates the process by using sequential prompting to handle the entire pipeline from goal-setting to visualization interpretation,
+and VizGen~\cite{fernando2025vizgendataexplorationvisualization} employs a multi-agent framework to synthesize data facts with external web context for enriched explanations. 
+These systems collectively transition from more simply designed text-to-SQL architectures toward autonomous, multi-turn, and multimodal analytical agents.
+Expanding upon these advancements, we aim to build a lightweight, user-friendly application optimized to achieve high performance even with smaller language models (e.g. 7B parameters). 
+Furthermore, DataGator focuses on scalability, extensibility and interoperability by implementing an MCP architecture.
+
+\section{Architectural Goals} % \textbar{} \textquote{Architekturziele}}
+The design should cover core architectural goals, technical preconditions, and non-functional requirements:
+
+\begin{itemize}
+	\item \textbf{System Context:} The user interacts only with the Graphical User Interface (GUI), which is connected to the backend.
+    \item \textbf{Quality and Non-Functional Requirements:} Modularity and scalability are important goals. The user should interact only with a user-friendly interface, while the core logic runs in the background.
+    \item \textbf{Technical Preconditions:} The entire system should be able to run on a PC with up-to-date hardware, which includes a dedicated graphics card for running the LLM.
+    \item \textbf{Implementation Technologies:} The frontend is written using SvelteKit, while the backend is built on Python~\cite{sveltekit1,python1}. 
+\end{itemize}
+
+\section{Architecture of DataGator}
+
+\subsection{Overall System} %\textbar{} \textquote{Gesamtsystem}}
+Docker and Docker Compose are used to ensure modularity and scalability~\cite{docker1,docker-compose1}. This allows for the distribution of system responsibilities across six distinct containers: one each for the GUI, the orchestrator, the LLM, the SQL MCP server, the database, and the DataVis MCP server. At the highest level is the GUI, which receives user requests and sends them to the orchestrator. The orchestrator acts as the central coordinator: it receives requests from the GUI, the LLM, and the MCP servers, determines the destination for the data, and routes it accordingly. At the lowest level are the MCP servers. One is responsible for executing SQL SELECT queries from the LLM and sending the resulting data back to the LLM via the orchestrator. The DataVis MCP server, on the other hand, receives data and generates the corresponding visual charts. Figure \ref{fig:datagatorarchitecturelogos} shows the overall system architecture.
+
+\begin{figure*}[hb]
+	\centering
+	\includegraphics[width=0.75\linewidth]{DataGator_Architecture_Logos}
+	\caption{Overview of the Architecture of DataGator}
+	\label{fig:datagatorarchitecturelogos}
+\end{figure*}
+
+
+\subsection{Presentation Tier}
+The DataGator frontend consists of exactly one main page. This page is split into three distinct columns, each serving a specific purpose: the tree view of the data, the chat window, and the chart window. The columns on the left and right sides are collapsible. The main page can be seen in Figure~\ref{fig:datagatorscreenshot}.
+
+The left column shows a tree view of the database and allows the user to click through and view the data structure (i.e., the tables, their columns, and their data types) directly without having to interact with the chat window, which occupies the central column. 
+
+The chat window has a simple text input located at the bottom where the user can enter their prompt and either press the send button or the \emph{Enter} key to send it. The input box expands upwards when the message gets longer, up to a maximum of four lines of text. If the message is even longer, the size stays the same, and the user can instead scroll through their input text. The user's message appears in a chat bubble on the right half of the chat window after sending. While awaiting a response from the backend, the chat window displays an amber loading message: \textit{DataGator is thinking...}, which disappears when the reply gets displayed in an incoming chat bubble. The answer bubbles appear on the left half of the window and are colored a light blue. The replies from DataGator are sent in Markdown format and are then parsed into HTML to be displayed in the bubbles. The chat bubbles adjust their size dynamically according to their content. In addition, below each bubble, the time at which the message was sent is displayed.
+
+The chart window displays plots that are created by DataGator. They are displayed using Plotly~\cite{plotly} and therefore support standard interactive functions provided by the library, like downloading as PNG, zooming, panning, and selecting specific parts of the chart. 
+
+To the left of the input field, a settings button opens a menu that allows the user to toggle between light and dark mode. 
+
+Some of the colors in the light mode (like the border of the chat input) are inspired by a color scheme designed by \emph{Color Hunt}~\cite{colors}. In total, the colors picked for the light mode are: Navy (\texttt{\#1A3263}), three Grayscale Tones (\texttt{\#EEEEEE}, \texttt{\#EEEEEEF2}, and \texttt{\#CCCCCC}), Light Blue (\texttt{\#547792}), and Amber (\texttt{\#FAB95B}).
+For the dark mode, the colors are a light gray (\texttt{\#e0e0e0}), three shades of Dark Blue (\texttt{\#1A1A2E}, \texttt{\#0F0F1E}, and \texttt{\#2A2A45}), Light Blue (\texttt{\#A0C0D9}), and Amber (\texttt{\#FAB95B}).
+
+\subsection{Application Tier}
+
+\subsubsection{Orchestrator}
+
+The orchestrator serves as the central coordinator of the system. Implemented as a FastAPI server, it utilizes LangGraph and LangChain for workflow orchestration~\cite{fastapi1,langgraph2024,langchain2022}. 
+
+Upon initialization, it loads the MCP server addresses from the Docker Compose environment and instantiates an \texttt{LLMHandler} object to manage communication with the LLM. If the orchestrator is executed outside a Docker environment, predefined localhost addresses are assigned as fallbacks. Communication with the MCP servers is handled via Server-Sent Events (SSE). Additionally, the system configures logging and compiles the LangGraph execution plan during startup. This compilation defines the state graph's nodes and edges, establishing the routing logic. Consequently, network traffic is systematically routed back to the LLM after initialization or tool execution. The LLM's responses are evaluated to determine whether further tool invocations are required or if the generated text should be forwarded directly to the GUI as the final output.
+
+The \texttt{LLMHandler} uses LangChain's Ollama integration to communicate with the LLM which is hosted within a dedicated Ollama~\cite{ollama2025} container. In this setup, we use the \texttt{Qwen2.5:7b} model~\cite{qwen25_report}. The class contains two core functions: The standard and synchronous function returns the LLM's complete response in one return variable. The second function, currently unused, is a stream function that could stream the response token by token to the orchestrator or the frontend.
+
+Incoming user requests are processed by the FastAPI \texttt{/route} endpoint. Prior to forwarding the payload to the LLM, the orchestrator dynamically discovers the available tools from the MCP servers. This ensures the LLM is always up to date. For each tool, the system loads its name, description, and input schema. This discovery process is executed anew for every incoming request. This design enables the orchestrator to adapt flexibly to MCP server interface changes.
+
+To establish the correct operational context, the raw user message and tool schemas are not sufficient on their own. The model must explicitly be instructed to utilize the provided tools. Therefore, a \texttt{SystemMessage} is prepended to the payload, providing these instructions to the model. The actual user query is then appended as a \texttt{HumanMessage}.
+
+Following prompt assembly, the LangGraph workflow is triggered, invariably designating the LLM as the initial target node. 
+
+As soon as the model's response is generated, the routing logic determines the subsequent transition: terminating the workflow by sending the result to the GUI or proceeding to tool execution. If the model specifies a tool call, the orchestrator extracts the relevant parameters and dispatches them to the target MCP server. The server's execution result is then encapsulated in a \texttt{ToolMessage} and fed back to the LLM along with the conversational history. This ReAct (Reasoning and Acting) loop iterates until the model synthesizes a conclusive response for the user, or until LangGraph's default recursion limit of 25 steps is reached~\cite{langgraph_api}.
+
+\subsubsection{SQL MCP Server}
+The communication with the database is handled by the SQL MCP server. This component is implemented as an instance of the \texttt{FastMCP} class and provides the functions needed by the orchestrator and the LLM to access the database. In this way, the database part is separated from the main orchestration logic, which makes the whole system easier to structure and maintain.
+
+The process works as follows: When the LLM decides that information from the database is needed, it creates a request and sends it to the orchestrator. The orchestrator forwards this request through the \texttt{FastMCP} network to the SQL MCP server, where the incoming request is received as a string and then translated into SQL code.
+After that, the Python library \texttt{psycopg2} is used to establish a connection to the PostgreSQL database and create a cursor for query execution. The SQL query is executed, the returned rows are processed, and the result is transformed into JSON format. The result is returned to the orchestrator according to the following logic:
+\begin{enumerate}
+    \item To avoid straining the context window with long query results, outputs with more than ten rows are returned to the LLM only as a compact summary with basic statistics and a few example rows, while smaller results are returned in full.
+    \item Since the query result data may be required by the DataVis MCP Server, all query results are always cached under a unique key pattern (\texttt{query\_result:\{id\}}), regardless of their size.
+\end{enumerate}
+
+
+\subsubsection{DataVis MCP Server}
+
+Analogous to the SQL MCP Server, the DataVis MCP Server is designed as an individual microservice using the \texttt{FastMCP} framework.
+It exposes a \texttt{create\_chart} tool that enables the LLM to generate charts based on recent query results.
+For reliable functionality, it is critical that the LLM does not have to pass raw query results as an input, since it would be unable to handle a high number of rows.
+Even for small query results, say only ten rows, we can't guarantee that the LLM always passes them in the correct format without any errors.
+Furthermore, demanding the LLM to relay entire query results would also negatively impact its ability to correctly pass other necessary parameters, such as the chart type.
+Aside from this, after successfully generating a chart, rendering the chart inside of the MCP Server and returning a large HTML-element to the orchestrator would be inefficient.
+Therefore, the following design choices were made:
+
+\begin{enumerate}
+    \item \textbf{Cache Integration:} The tool does not expose a data parameter, but instead loads query results from the cache initialized by the SQL MCP Server.
+    \item \textbf{Simple Arguments:} Only the cache ID of the query result, the chart type, title, x-axis column as well as y-axis column are required, which is easy for the LLM to pass correctly.
+    \item \textbf{Chart-Rendering:} The tool returns a lightweight JSON object containing all necessary information to render the chart. The chart is only rendered by the frontend.
+\end{enumerate}
+
+\paragraph{Plotting Framework}
+The DataVis MCP Server uses the Plotly library to generate charts~\cite{plotly}. Precisely, the \texttt{plotly.graph\_objects} module is utilized because it allows for low-level control and also supports raw Python objects as input.
+This is very useful, because the query results from the database can directly be passed without any additional transformation.
+
+\paragraph{Parameter Validation}
+To facilitate reliable chart generation, the DataVis MCP Server performs the following validation steps before attempting to create a chart:
+it verifies that the chart type is supported, all necessary columns required for the specified chart type are present, and all column names exist in the data.
+A fuzzy matching algorithm based on the Levenshtein distance catches small errors made by the LLM, such as typos or synonyms, and automatically corrects them to the closest valid column name or chart type.
+
+\subsection{Data Tier}
+\subsubsection{Relational Database}
+Since the system should answer based on text requests, a structured data source is required. For this reason, the Kaggle dataset Uber SQL Database was selected~\cite{rockyt07_uber_sql_2026}. It is a synthetic relational database that represents the main processes of a ride-sharing platform similar to Uber or Lyft.
+The dataset contains multiple connected tables, such as users, drivers, riders, locations, trips, payments, reviews, and cancellations. These tables are linked through primary keys and foreign keys, which makes it possible to combine information from different entities in a consistent way. Because of this structure, the dataset is suitable for SQL queries, entity-relationship modeling, and analytical tasks. An overview of the database tables and their connections can be seen in Figure \ref{fig:databaseerdiagramfinal}.
+
+\begin{figure*}[ht]
+	\centering
+	\includegraphics[width=0.7\linewidth]{database_er_diagram_final}
+	\caption{Overview over the database tables.}
+	\label{fig:databaseerdiagramfinal}
+\end{figure*}
+
+A central table in the dataset is the trips table. It connects riders, drivers, pickup and dropoff locations, and also stores trip-related information such as request time, start time, completion time, status, distance, duration, base fare, surge multiplier, total fare, and payment method. This is useful because many realistic user questions can be answered by joining trip data with user, driver, payment, or location data.
+The locations table also adds important context, since it contains zone names, cities, coordinates, and location types such as residential, commercial, airport, or transit hub. This allows the system not only to retrieve raw trip information, but also to answer questions with some spatial and semantic context. In addition, the payments, reviews, and cancellations tables make it possible to analyze financial transactions, user feedback, and failed ride events.
+
+To store the data, a PostgreSQL~\cite{postgresql16} database is used in the project. Based on the provided PostgreSQL Docker image, the database container is started together with the other project containers by using Docker Compose. During the startup process, the provided \texttt{schema.sql} script is executed automatically, so that the database schema and the initial dataset are created directly when the container starts.
+
+\subsubsection{Redis Storage}
+
+To enable the caching functionality of the MCP Servers, an Alpine-based Redis instance is utilized~\cite{redis_docs}.
+
+The cache operates as follows:
+\begin{enumerate}
+    \item When the \texttt{exec\_query} tool on the SQL MCP server retrieves data from PostgreSQL, the full query result is immediately saved into Redis.
+    \item To ensure efficient memory management, all cached datasets are only retained for five minutes.
+\end{enumerate}
+
+This implementation serves as a lightweight and fast solution for caching query results, and is therefore integral for the functionality of the DataVis MCP Server.
+
+\section{Discussion}
+
+Although the development of a functional assistant architecture was achieved, there are still multiple limitations to consider. These limitations are mostly centered around expanding the LLM functionality and state management. 
+
+\subsection{LLM-MCP Interplay and Context Management}
+The interaction between the local small-parameter LLM and the dynamic MCP tool registry turned out to be considerably more complex than expected. The main source of problems is the naive message history truncation that is currently implemented in the orchestrator, which causes two distinct issues.
+
+The first is context invalidation. Because the truncation simply slices the message window at an arbitrary point, it can sever the connection between an \texttt{AIMessage} (the tool call) and its corresponding \texttt{ToolMessage} (the result). This causes immediate API execution failures.
+
+The second issue is payload accumulation. Schema-discovery operations such as \texttt{get\_schema} inject large amounts of structural metadata into the context window. This payload is not cleaned up after execution and instead persists in the message history, which rapidly exhausts the context budget of smaller models over the course of a conversation.
+
+While simple single-turn queries work reliably, the LLM struggles to maintain a coherent understanding of user intent and produce syntactically correct SQL across multi-turn reasoning chains, as a result of the previously explained granular context management. 
+
+\subsection{Frontend Maturity}
+A secondary limitation is the development of the frontend. Currently, there is no real-time feedback on the processes of the backend. The only message displayed to the user is the \textit{DataGator is thinking...} message, which is not specific enough to understand the thought process or even what the orchestrator is doing at that moment. Additionally, if the response takes a few minutes, the user has no way of knowing if the application is frozen or if their request is simply still being processed. Lastly, if an error does happen, the frontend only displays a generic error message with no details on what exactly went wrong and how the user should react accordingly. We will go into more detail on how the application can be expanded in the next section. 
+
+\section{Conclusion and Future Work}
+Overall, DataGator provides a helpful assistance system to query a database using natural language. The system successfully integrates MCP tools with query result processing. The containerized microservice architecture can be successfully deployed and is scalable. 
+
+As stated in the Discussion, the biggest possible improvement in future work would be further development of the LLM context management to improve performance. Another overall improvement would be the addition of previous chat management. This would require a way to store a user's chats, which requires some form of login functionality. A list of previous chat sessions could be saved per user, enabling them to return to previous chats and continue or delete them.
+
+The frontend can be expanded on in multiple ways. The first and most obvious one is expanding the thought process display. Instead of the generic \textit{DataGator is thinking...} message, a more detailed breakdown of what the orchestrator is doing could be displayed. This way, the user can follow the thought process and understand what is happening in the background, instead of just seeing the final result. Furthermore, a clearer error message display can be added, showing a difference between an error reaching the orchestrator and an internal error that occurred when processing the user's request. 
+Regarding the display of the final message, the \texttt{LLMHandler's} response streaming functionality could be implemented in future iterations. Finally, the tree view of the database can be expanded with a secondary view to toggle, which shows a preview of the table rows with their values instead of just the column names with their type and nullability. This feature would allow the user to have a perfunctory view of the data. 
+
+Another possibility for future work is the deployment of the application to the cloud. The local LLM backend could be replaced with a cloud-based provider. In addition, switching between different models could add to the user experience and individuality. 
+
+Lastly, the addition of multiple different databases that the orchestrator has to differentiate between could be an interesting future development to explore. 
+
+%%% Previous TechReps
+\nocite{ModA-TR-2023SS-WAE-TeamWeiss-Neunerln}
+\nocite{ModA-TR-2023SS-BDCC-TeamRot-CompVisPipeline}
+\nocite{ModA-TR-2023SS-BDCC-TeamBlau-NauticalNonsense}
+\nocite{ModA-TR-2023SS-BCN-TeamGruen-TorpedoTactics}
+\nocite{ModA-TR-2023SS-BCN-TeamCyan-Stockbird}
+\nocite{ModA-TR-2023SS-BCN-TeamBlau-FancyChess}
+\nocite{ModA-TR-2023WS-SWT-TeamRot-SGDb}
+\nocite{ModA-TR-2023WS-SWT-TeamGruen-OPCUANetzwerk}
+\nocite{ModA-TR-2022SS-WAE-TeamWeiss-WoIstMeinGeld}
+\nocite{ModA-TR-2022SS-BDCC-TeamWeiss-TwitterDash}
+\nocite{ModA-TR-2022SS-BDCC-TeamRot-Reddiment}
+\nocite{ModA-TR-2022SS-BDCC-TeamGruen-ExplosionGuy}
+\nocite{ModA-TR-2022SS-BDCC-TeamCyan-OTHWiki}
+\nocite{ModA-TR-2022WS-SWT-TeamGruen-Graphvio}
+\nocite{ModA-TR-2021SS-WAE-TeamWeiss-CovidDashboard}
+\nocite{ModA-TR-2021SS-WAE-TeamRot-FireForceDefense}
+\nocite{ModA-TR-2021SS-WAE-TeamGruen-MedPlanner}
+
+% ======== References =========
+\sloppy
+\printbibliography[notcategory=selfref]
+
+\begin{figure*}[p]
+	\centering
+	\includegraphics[width=\paperwidth, height=0.9\paperheight, keepaspectratio]{DataGatorScreenshot}
+	\caption{Screenshot of the Light Mode Version of DataGator with an example prompt and plot.}
+	\label{fig:datagatorscreenshot}
+\end{figure*}
+
+
+\end{document}
