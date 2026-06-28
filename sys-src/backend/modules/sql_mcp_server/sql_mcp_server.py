@@ -111,7 +111,7 @@ def exec_query(sql: str) -> str:
             numeric_summary = {}
             object_summary = {}
             columns = list(result[0].keys())
-            columns_typed = {col: type(result[0][col]) for col in columns}
+            columns_typed = {col: type(result[0][col]).__name__ for col in columns}
             for col in columns:
                 numeric_values = [row[col] for row in result if isinstance(row[col], (int, float))]
                 object_values = [row[col] for row in result if isinstance(row[col], str)]
@@ -139,7 +139,7 @@ def exec_query(sql: str) -> str:
                     "sample_rows": [result[:3]],
                 }
             }
-            return json.dumps(response)
+            return json.dumps(response, default=str)
     except (Exception, psycopg2.DatabaseError) as e:
         logger.error(e)
         return str(e)

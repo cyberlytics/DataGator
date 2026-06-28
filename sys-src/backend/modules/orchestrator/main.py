@@ -83,6 +83,7 @@ class AgentState(TypedDict):
     system_prompt: str
     user_question: str
     messages: Annotated[list, add_messages]
+    plotly_json: dict | None = None  
 
 
 # ------------------------- MCP Tools -------------------------
@@ -302,6 +303,7 @@ async def tool_execution_node(state: AgentState):
 
     last_message = state["messages"][-1]
     tool_responses = []
+    state_updates = {}
 
     tool_calls = []
     if isinstance(last_message, dict):
@@ -333,6 +335,19 @@ async def tool_execution_node(state: AgentState):
             except Exception as e:
                 logger.error(f"Failed to filter schema: {e}", exc_info=True)
 
+        elif tool_name == "create_chart":
+            try:
+                chart_json = json.loads(mcp_result)
+                state_updates["plotly_json"] = chart_json
+                tool_message_content = "Chart created successfully and sent to frontend, return your final answer"
+            except Exception as e:
+                logger.error(f"Failed to parse chart JSON: {e}")
+                tool_message_content = f"Error: Failed to parse chart JSON: {str(e)}"
+        else:
+            tool_message_content = mcp_result
+
+
+
         tool_responses.append(
             ToolMessage(
                 content=mcp_result,
@@ -342,7 +357,8 @@ async def tool_execution_node(state: AgentState):
         )
     return {
         "iteration": next_iteration,
-        "messages": tool_responses
+        "messages": tool_responses,
+        "plotly_json": state_updates.get("plotly_json")
     }
 
 
@@ -423,16 +439,18 @@ async def route_message(message: IncomingMessage):
         "iteration": 0,
         "system_prompt": SYSTEM_PROMPT,
         "user_question": message.text,
-        "messages": []
+        "messages": [],
+        "plotly_json": None
     }
 
     try:
         final_state = await compiled_graph.ainvoke(initial_state)
         last_message = final_state["messages"][-1]
         response_text = getattr(last_message, "content", "")
+        chart_data = final_state.get("plotly_json")
 
         logger.info("Graph execution finished successfully.")
-        return {"sender": "orchestrator", "text": response_text, "target": "user"}
+        return {"sender": "orchestrator", "text": response_text, "target": "user", "chart": chart_data}
 
     except Exception as e:
         logger.exception("An unexpected error occurred during graph execution loop")

@@ -15,22 +15,17 @@ describe('Main +page.svelte', () => {
 
     afterEach(() => {
         cleanup();
-        vi.unstubAllGlobals();
-        vi.restoreAllMocks();
     });
 
-    it('should render without error', () => {
-        const { container } = render(Page);
-
-        expect(container).toBeDefined();
-        const textarea = container.querySelector('textarea');
-        expect(textarea).not.toBeNull();
+    it('should render the chat interface', () => {
+        render(Page);
+        expect(screen.getByPlaceholderText('Write a message...')).toBeInTheDocument();
     });
 
     it('should render the plot container without error and call the mocked plot', async () => {
         render(Page);
 
-        expect(screen.getByText('Plotly Plots')).toBeInTheDocument();
+        expect(screen.getByText('Plots created by DataGator:')).toBeInTheDocument();
 
         await waitFor(() => {
             expect(mockNewPlot).toHaveBeenCalled();
@@ -38,9 +33,13 @@ describe('Main +page.svelte', () => {
     });
 
     it('should check whether the thinking indicator appears and disappears at the correct time', async () => {
-        const { promise: fetchPromise, resolve: resolveFetch } = Promise.withResolvers<any>();
+        let resolveFetch: any;
+        const fetchPromise = new Promise(resolve => {
+            resolveFetch = resolve;
+        });
 
         const fetchMock = vi.fn().mockReturnValue(fetchPromise);
+
         vi.stubGlobal('fetch', fetchMock);
 
         render(Page);
@@ -49,8 +48,8 @@ describe('Main +page.svelte', () => {
 
         const textarea = screen.getByPlaceholderText('Write a message...');
         await fireEvent.input(textarea, { target: { value: 'Hello' } });
-        const sendButton = screen.getByText('➤');
-        await fireEvent.click(sendButton);
+        const sendButton = screen.getByTestId('send-button');
+        await fireEvent.click(sendButton!);
 
         expect(screen.getByText('DataGator is thinking...')).toBeInTheDocument();
 
@@ -73,16 +72,18 @@ describe('Main +page.svelte', () => {
 
         render(Page);
 
-        const textarea = screen.getByPlaceholderText('Write a message...') as HTMLTextAreaElement;
-        await fireEvent.input(textarea, { target: { value: 'Click test' } });
-        expect(textarea.value).toBe('Click test');
+        fetchMock.mockClear();
 
-        const sendButton = screen.getByText('➤');
-        await fireEvent.click(sendButton);
+        const textarea = screen.getByPlaceholderText('Write a message...');
+        await fireEvent.input(textarea, { target: { value: 'Click test' } });
+        expect(textarea).toHaveValue('Click test');
+
+        const sendButton = screen.getByTestId('send-button');
+        await fireEvent.click(sendButton!);
 
         expect(fetchMock).toHaveBeenCalledTimes(1);
 
-        expect(textarea.value).toBe('');
+        expect(textarea).toHaveValue('');
     });
 
     it('should add both the user message and LLM response to the chat history', async () => {
@@ -96,8 +97,8 @@ describe('Main +page.svelte', () => {
 
         const textarea = screen.getByPlaceholderText('Write a message...');
         await fireEvent.input(textarea, { target: { value: 'User question' } });
-        const sendButton = screen.getByText('➤');
-        await fireEvent.click(sendButton);
+        const sendButton = screen.getByTestId('send-button');
+        await fireEvent.click(sendButton!);
 
         expect(screen.getByText('User question')).toBeInTheDocument();
 
