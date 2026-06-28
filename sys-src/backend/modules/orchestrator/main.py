@@ -12,6 +12,8 @@ from langgraph.graph.message import add_messages
 from mcp import ClientSession
 from mcp.client.sse import sse_client
 from pydantic import BaseModel
+from rapidfuzz import process, fuzz
+import nltk
 
 from .llm_handler import LLMHandler
 
@@ -72,8 +74,12 @@ class AgentState(TypedDict):
     Represents the internal state of the LangGraph agent.
 
     Attributes:
+        system_prompt (str): The system prompt containing the DataGator persona.
+        user_question (str): The question asked by the user.
         messages (Annotated[list, add_messages]): The accumulated list of chat messages.
     """
+    system_prompt: str
+    user_question: str
     messages: Annotated[list, add_messages]
 
 
@@ -159,7 +165,7 @@ async def execute_mcp_tool(tool_name: str, arguments: dict) -> str:
 
 
 # ------------------------- LangGraph -------------------------
-
+ 
 
 async def llm_node(state: AgentState) -> Dict[str, List[AIMessage]]:
     """
@@ -176,14 +182,34 @@ async def llm_node(state: AgentState) -> Dict[str, List[AIMessage]]:
     raw_tools = await fetch_tools()
     if not raw_tools:
         logger.warning("No tools available for the LLM in this turn.")
-    
-    trimmed_messages = state["messages"][-5:]  # Keep only the last 5 messages for context
-    logger.info(f"LLM node received messages: {trimmed_messages}")
+    system_prompt = state["system_prompt"]
+
+    system_message = SystemMessage(content=system_prompt)
+    user_question = HumanMessage(content=state["user_question"])
+    refined_messages = []
+    all_messages = state.get("messages", [])
+
+    for i, msg in enumerate(all_messages):
+        if isinstance(msg, ToolMessage) and i < len(all_messages) - 1:
+                if len(msg.content) > 1000:
+                    truncated_content = (
+                        f"{msg.content[:500]}...\n [Truncated by System]"
+                    )
+                    refined_messages.append(ToolMessage(
+                        content=truncated_content, 
+                        tool_call_id=msg.tool_call_id,
+                        name=msg.name,
+                        id=msg.id
+                    ))
+                    continue
+        refined_messages.append(msg)
+    final_messages = [system_message, user_question] + refined_messages
+
+    logger.info(f"LLM node received messages: {final_messages}")
     try:
         logger.info("Invoking LLM handler...")
         ai_message = llm_service.generate_response(
-            messages=trimmed_messages,
-            system_prompt=SYSTEM_PROMPT,
+            messages=final_messages,
             tools=raw_tools if raw_tools else None
         )
         return {"messages": [ai_message]}
@@ -306,13 +332,14 @@ async def route_message(message: IncomingMessage):
     """
     logger.info(f"Received routing request from sender: '{message.sender}'")
     
-    initial_messages = [
-        SystemMessage(content="Use the tools provided to answer the user questions."),
-        HumanMessage(content=message.text)
-    ]
+    initial_state = {
+        "system_prompt": SYSTEM_PROMPT,
+        "user_question": message.text,
+        "messages": []
+    }
 
     try:
-        final_state = await compiled_graph.ainvoke({"messages": initial_messages})
+        final_state = await compiled_graph.ainvoke(initial_state)
         last_message = final_state["messages"][-1]
         response_text = getattr(last_message, "content", "")
 
