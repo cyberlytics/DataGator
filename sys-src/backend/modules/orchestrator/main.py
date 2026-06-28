@@ -165,7 +165,67 @@ async def execute_mcp_tool(tool_name: str, arguments: dict) -> str:
 
 
 # ------------------------- LangGraph -------------------------
- 
+
+nltk_stop_words = set(nltk.corpus.stopwords.words('english'))
+# add additional domain-specific stop words
+additional_stop_words = {'show', 'me', 'return', 'list', 'analyze', 'display', 'give', 'provide', 'fetch', 'retrieve', 'get', 'all', 'see', 'want', 'need'}
+stop_words = nltk_stop_words.union(additional_stop_words)
+
+def _fuzzy_match(query_list: list[str], potential_matches: set[str]) -> bool:
+    for query in query_list:
+        result = process.extractOne(query, potential_matches, scorer=fuzz.WRatio)
+        if result:
+            best_match, score, _ = result
+            if score >= 90:
+                return True
+    return False
+
+def _match_table(table_name: str, columns: list[dict], question_words: set[str]) -> bool:
+    column_names = {col["column"].lower() for col in columns}
+    table_words = {table_name.lower()} | column_names
+    if question_words.intersection(table_words):
+        return True
+    elif any(word[:-1] in table_words or word + 's' in table_words for word in question_words):
+        return True
+    else:
+        return _fuzzy_match(list(question_words), table_words)
+
+def filter_schema(schema: dict, user_question: str) -> dict:
+    """
+    Filters the database schema to only include tables relevant to the user question.
+    
+    Args:
+        schema (dict): The full database schema.
+        user_question (str): The user question.
+    
+    Returns:
+        dict: The filtered schema containing only relevant tables.
+    """
+    # split user question and remove stop words
+    question_words = set(user_question.lower().split()) - stop_words
+    # also filter out numbers
+    question_words = {word for word in question_words if not word.isdigit()}
+    # filter tables based on whether any of the question words appear in the table name or column names
+    matching_table_names = [table for table in schema if _match_table(table, schema[table], question_words)]
+    logger.info(f"Table matches: {matching_table_names}")
+    if not matching_table_names:
+        return schema
+    else:
+        # also include tables with names that are similar to id_columns of matching tables
+        id_roots = {
+            col["column"].lower().replace("_id", "")
+            for table in matching_table_names
+            for col in schema[table]
+            if "_id" in col["column"].lower()
+        }
+        # separate id roots by underscores (e.g. "dropoff_location" -> "dropoff", "location")
+        id_roots = {root_split for root in id_roots for root_split in root.split("_")}
+        remaining_tables = set(schema.keys()) - set(matching_table_names)
+        # simply match id_roots to table names without fuzzy matching
+        matching_id_table_names = [table for table in remaining_tables if any(root in table.lower() for root in id_roots)]
+        logger.info(f"ID table matches: {matching_id_table_names}")
+        filtered_schema = {table: schema[table] for table in matching_table_names + matching_id_table_names}
+        return filtered_schema
 
 async def llm_node(state: AgentState) -> Dict[str, List[AIMessage]]:
     """
@@ -229,6 +289,7 @@ async def tool_execution_node(state: AgentState):
         Dict[str, List[ToolMessage]]: Dictionary containing the list of tool execution results.
     """
     last_message = state["messages"][-1]
+    user_question = state.get("user_question", "")
     tool_responses = []
 
     tool_calls = []
@@ -252,6 +313,14 @@ async def tool_execution_node(state: AgentState):
             continue
 
         mcp_result = await execute_mcp_tool(tool_name, arguments)
+
+        if tool_name == "get_schema":
+            try:
+                schema = json.loads(mcp_result)
+                filtered_schema = filter_schema(schema, user_question)
+                mcp_result = json.dumps(filtered_schema, indent=2, ensure_ascii=False)
+            except Exception as e:
+                logger.error(f"Failed to filter schema: {e}", exc_info=True)
 
         tool_responses.append(
             ToolMessage(
