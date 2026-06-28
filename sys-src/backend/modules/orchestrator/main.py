@@ -74,10 +74,12 @@ class AgentState(TypedDict):
     Represents the internal state of the LangGraph agent.
 
     Attributes:
+        iteration (int): The current number of iterations the agent has gone through.
         system_prompt (str): The system prompt containing the DataGator persona.
         user_question (str): The question asked by the user.
         messages (Annotated[list, add_messages]): The accumulated list of chat messages.
     """
+    iteration: int
     system_prompt: str
     user_question: str
     messages: Annotated[list, add_messages]
@@ -226,7 +228,7 @@ def filter_schema(schema: dict, user_question: str) -> dict:
         logger.info(f"ID table matches: {matching_id_table_names}")
         filtered_schema = {table: schema[table] for table in matching_table_names + matching_id_table_names}
         return filtered_schema
-
+    
 async def llm_node(state: AgentState) -> Dict[str, List[AIMessage]]:
     """
     LangGraph node that passes the current conversation state to the LLM.
@@ -239,10 +241,16 @@ async def llm_node(state: AgentState) -> Dict[str, List[AIMessage]]:
     Returns:
         Dict[str, List[AIMessage]]: Dictionary containing the LLM response message to update the state.
     """
-    raw_tools = await fetch_tools()
-    if not raw_tools:
-        logger.warning("No tools available for the LLM in this turn.")
-    system_prompt = state["system_prompt"]
+    current_iteration = state.get("iteration", 0)
+    if current_iteration >= 5:
+        raw_tools = None
+        logger.warning("Approaching maximum number of iterations. Disabling tool calls and instructing LLM to conclude.")
+        system_prompt = "WARNING: You have reached the maximum number of iterations and MUST come to a conclusion NOW. Use the available information to formulate a final answer."
+    else:
+        raw_tools = await fetch_tools()
+        if not raw_tools:
+            logger.warning("No tools available for the LLM in this turn.")
+        system_prompt = state["system_prompt"]
 
     system_message = SystemMessage(content=system_prompt)
     user_question = HumanMessage(content=state["user_question"])
@@ -288,8 +296,11 @@ async def tool_execution_node(state: AgentState):
     Returns:
         Dict[str, List[ToolMessage]]: Dictionary containing the list of tool execution results.
     """
-    last_message = state["messages"][-1]
+    current_iteration = state.get("iteration", 0)
+    next_iteration = current_iteration + 1
     user_question = state.get("user_question", "")
+
+    last_message = state["messages"][-1]
     tool_responses = []
 
     tool_calls = []
@@ -329,7 +340,10 @@ async def tool_execution_node(state: AgentState):
                 name=tool_name
             )
         )
-    return {"messages": tool_responses}
+    return {
+        "iteration": next_iteration,
+        "messages": tool_responses
+    }
 
 
 # ------------------------- Graph creation -------------------------
@@ -345,6 +359,10 @@ def route_decision(state: AgentState):
     Returns:
         str: 'execute_tools' if the LLM requested tool executions, otherwise 'END'.
     """
+    if state["iteration"] > 5:
+        logger.info("Maximum iterations reached. Routing to END.")
+        return END
+
     last_message = state["messages"][-1]
     tool_calls = None
     if isinstance(last_message, dict):
@@ -402,6 +420,7 @@ async def route_message(message: IncomingMessage):
     logger.info(f"Received routing request from sender: '{message.sender}'")
     
     initial_state = {
+        "iteration": 0,
         "system_prompt": SYSTEM_PROMPT,
         "user_question": message.text,
         "messages": []
