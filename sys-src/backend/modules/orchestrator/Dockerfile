@@ -13,6 +13,8 @@ ADD backend /app
 # (5)
 RUN rm -rf .venv && uv sync --package orchestrator
 
+RUN uv run python -m nltk.downloader stopwords
+
 # (6)
 EXPOSE 8000
 

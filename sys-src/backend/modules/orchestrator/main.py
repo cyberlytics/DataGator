@@ -12,6 +12,8 @@ from langgraph.graph.message import add_messages
 from mcp import ClientSession
 from mcp.client.sse import sse_client
 from pydantic import BaseModel
+from rapidfuzz import process, fuzz
+import nltk
 
 from .llm_handler import LLMHandler
 
@@ -72,8 +74,14 @@ class AgentState(TypedDict):
     Represents the internal state of the LangGraph agent.
 
     Attributes:
+        iteration (int): The current number of iterations the agent has gone through.
+        system_prompt (str): The system prompt containing the DataGator persona.
+        user_question (str): The question asked by the user.
         messages (Annotated[list, add_messages]): The accumulated list of chat messages.
     """
+    iteration: int
+    system_prompt: str
+    user_question: str
     messages: Annotated[list, add_messages]
 
 
@@ -160,7 +168,67 @@ async def execute_mcp_tool(tool_name: str, arguments: dict) -> str:
 
 # ------------------------- LangGraph -------------------------
 
+nltk_stop_words = set(nltk.corpus.stopwords.words('english'))
+# add additional domain-specific stop words
+additional_stop_words = {'show', 'me', 'return', 'list', 'analyze', 'display', 'give', 'provide', 'fetch', 'retrieve', 'get', 'all', 'see', 'want', 'need'}
+stop_words = nltk_stop_words.union(additional_stop_words)
 
+def _fuzzy_match(query_list: list[str], potential_matches: set[str]) -> bool:
+    for query in query_list:
+        result = process.extractOne(query, potential_matches, scorer=fuzz.WRatio)
+        if result:
+            best_match, score, _ = result
+            if score >= 90:
+                return True
+    return False
+
+def _match_table(table_name: str, columns: list[dict], question_words: set[str]) -> bool:
+    column_names = {col["column"].lower() for col in columns}
+    table_words = {table_name.lower()} | column_names
+    if question_words.intersection(table_words):
+        return True
+    elif any(word[:-1] in table_words or word + 's' in table_words for word in question_words):
+        return True
+    else:
+        return _fuzzy_match(list(question_words), table_words)
+
+def filter_schema(schema: dict, user_question: str) -> dict:
+    """
+    Filters the database schema to only include tables relevant to the user question.
+    
+    Args:
+        schema (dict): The full database schema.
+        user_question (str): The user question.
+    
+    Returns:
+        dict: The filtered schema containing only relevant tables.
+    """
+    # split user question and remove stop words
+    question_words = set(user_question.lower().split()) - stop_words
+    # also filter out numbers
+    question_words = {word for word in question_words if not word.isdigit()}
+    # filter tables based on whether any of the question words appear in the table name or column names
+    matching_table_names = [table for table in schema if _match_table(table, schema[table], question_words)]
+    logger.info(f"Table matches: {matching_table_names}")
+    if not matching_table_names:
+        return schema
+    else:
+        # also include tables with names that are similar to id_columns of matching tables
+        id_roots = {
+            col["column"].lower().replace("_id", "")
+            for table in matching_table_names
+            for col in schema[table]
+            if "_id" in col["column"].lower()
+        }
+        # separate id roots by underscores (e.g. "dropoff_location" -> "dropoff", "location")
+        id_roots = {root_split for root in id_roots for root_split in root.split("_")}
+        remaining_tables = set(schema.keys()) - set(matching_table_names)
+        # simply match id_roots to table names without fuzzy matching
+        matching_id_table_names = [table for table in remaining_tables if any(root in table.lower() for root in id_roots)]
+        logger.info(f"ID table matches: {matching_id_table_names}")
+        filtered_schema = {table: schema[table] for table in matching_table_names + matching_id_table_names}
+        return filtered_schema
+    
 async def llm_node(state: AgentState) -> Dict[str, List[AIMessage]]:
     """
     LangGraph node that passes the current conversation state to the LLM.
@@ -173,17 +241,43 @@ async def llm_node(state: AgentState) -> Dict[str, List[AIMessage]]:
     Returns:
         Dict[str, List[AIMessage]]: Dictionary containing the LLM response message to update the state.
     """
-    raw_tools = await fetch_tools()
-    if not raw_tools:
-        logger.warning("No tools available for the LLM in this turn.")
-    
-    trimmed_messages = state["messages"][-5:]  # Keep only the last 5 messages for context
-    logger.info(f"LLM node received messages: {trimmed_messages}")
+    current_iteration = state.get("iteration", 0)
+    if current_iteration >= 5:
+        raw_tools = None
+        logger.warning("Approaching maximum number of iterations. Disabling tool calls and instructing LLM to conclude.")
+        system_prompt = "WARNING: You have reached the maximum number of iterations and MUST come to a conclusion NOW. Use the available information to formulate a final answer."
+    else:
+        raw_tools = await fetch_tools()
+        if not raw_tools:
+            logger.warning("No tools available for the LLM in this turn.")
+        system_prompt = state["system_prompt"]
+
+    system_message = SystemMessage(content=system_prompt)
+    user_question = HumanMessage(content=state["user_question"])
+    refined_messages = []
+    all_messages = state.get("messages", [])
+
+    for i, msg in enumerate(all_messages):
+        if isinstance(msg, ToolMessage) and i < len(all_messages) - 1:
+                if len(msg.content) > 1000:
+                    truncated_content = (
+                        f"{msg.content[:500]}...\n [Truncated by System]"
+                    )
+                    refined_messages.append(ToolMessage(
+                        content=truncated_content, 
+                        tool_call_id=msg.tool_call_id,
+                        name=msg.name,
+                        id=msg.id
+                    ))
+                    continue
+        refined_messages.append(msg)
+    final_messages = [system_message, user_question] + refined_messages
+
+    logger.info(f"LLM node received messages: {final_messages}")
     try:
         logger.info("Invoking LLM handler...")
         ai_message = llm_service.generate_response(
-            messages=trimmed_messages,
-            system_prompt=SYSTEM_PROMPT,
+            messages=final_messages,
             tools=raw_tools if raw_tools else None
         )
         return {"messages": [ai_message]}
@@ -202,6 +296,10 @@ async def tool_execution_node(state: AgentState):
     Returns:
         Dict[str, List[ToolMessage]]: Dictionary containing the list of tool execution results.
     """
+    current_iteration = state.get("iteration", 0)
+    next_iteration = current_iteration + 1
+    user_question = state.get("user_question", "")
+
     last_message = state["messages"][-1]
     tool_responses = []
 
@@ -227,6 +325,14 @@ async def tool_execution_node(state: AgentState):
 
         mcp_result = await execute_mcp_tool(tool_name, arguments)
 
+        if tool_name == "get_schema":
+            try:
+                schema = json.loads(mcp_result)
+                filtered_schema = filter_schema(schema, user_question)
+                mcp_result = json.dumps(filtered_schema, indent=2, ensure_ascii=False)
+            except Exception as e:
+                logger.error(f"Failed to filter schema: {e}", exc_info=True)
+
         tool_responses.append(
             ToolMessage(
                 content=mcp_result,
@@ -234,7 +340,10 @@ async def tool_execution_node(state: AgentState):
                 name=tool_name
             )
         )
-    return {"messages": tool_responses}
+    return {
+        "iteration": next_iteration,
+        "messages": tool_responses
+    }
 
 
 # ------------------------- Graph creation -------------------------
@@ -250,6 +359,10 @@ def route_decision(state: AgentState):
     Returns:
         str: 'execute_tools' if the LLM requested tool executions, otherwise 'END'.
     """
+    if state["iteration"] > 5:
+        logger.info("Maximum iterations reached. Routing to END.")
+        return END
+
     last_message = state["messages"][-1]
     tool_calls = None
     if isinstance(last_message, dict):
@@ -306,13 +419,15 @@ async def route_message(message: IncomingMessage):
     """
     logger.info(f"Received routing request from sender: '{message.sender}'")
     
-    initial_messages = [
-        SystemMessage(content="Use the tools provided to answer the user questions."),
-        HumanMessage(content=message.text)
-    ]
+    initial_state = {
+        "iteration": 0,
+        "system_prompt": SYSTEM_PROMPT,
+        "user_question": message.text,
+        "messages": []
+    }
 
     try:
-        final_state = await compiled_graph.ainvoke({"messages": initial_messages})
+        final_state = await compiled_graph.ainvoke(initial_state)
         last_message = final_state["messages"][-1]
         response_text = getattr(last_message, "content", "")
 
