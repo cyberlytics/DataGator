@@ -12,7 +12,7 @@ class LLMHandler:
     Abstraction layer for LLM interactions using LangChain's Ollama integration.
     """
 
-    def __init__(self, model_name: str = "qwen2.5:7b", temperature: float = 0.7):
+    def __init__(self, model_name: str = "qwen2.5:7b", temperature: float = 0.1):
         """
         Initializes the LLM Handler with native ChatOllama parameters.
 
