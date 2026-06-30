@@ -5,19 +5,19 @@
 /*loosely based on this color scheme: https://colorhunt.co/palette/1a3263547792fab95be8e2db*/
 
 :root {
-  --navy: #1A3263;
-  --white_background: #EEEEEE;
-  --light_blue: #547792;
-  --think-orange: #FAB95B; 
-  --outer_column: #EEEEEEF2; /*EEEEEE with 95% opacity*/
+  --primary_color: #1A3263;
+  --bg_main_color: #EEEEEE;
+  --accent_color: #547792;
+  --orange_color: #FAB95B; 
+  --bg_sidebar_color: #EEEEEEF2; /*EEEEEE with 95% opacity*/
   --border_color: #CCCCCC;
 }
 
 [data-theme="dark"] {
-  --white_background: #1a1a2e;
-  --navy: #e0e0e0;    
-  --light_blue: #a0c0d9;
-  --outer_column: #0f0f1e; /*1a1a2e with 95% opacity*/
+  --bg_main_color: #1a1a2e;
+  --primary_color: #e0e0e0;    
+  --accent_color: #a0c0d9;
+  --bg_sidebar_color: #0f0f1e; /*1a1a2e with 95% opacity*/
   --border_color: #2a2a45;
 }
 
@@ -26,7 +26,7 @@
 }
 
 body {
-  background-color: var(--navy);
+  background-color: var(--primary_color);
   padding: 0;
   margin: 0;
 }
