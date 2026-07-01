@@ -39,10 +39,10 @@ def test_validate_args_missing_x_axis(base_config):
     with pytest.raises(ValueError, match="Missing value for \['x_axis'\]"):
         validate_args(config)
 
-def test_validate_args_missing_y_axis_bar(base_config):
-    config = replace(base_config, y_axis=None)
+def test_validate_args_missing_y_axis_hist(base_config):
+    config = replace(base_config, chart_type="hist", y_axis=None)
     result = validate_args(config)
-    assert result.chart_type == "bar"
+    assert result.chart_type == "hist"
     assert result.x_axis == "location"
 
 def test_validate_args_missing_y_axis_line(base_config):
@@ -61,9 +61,9 @@ def test_get_fig_basic_bar(base_config):
     fig = get_fig(base_config, x_series = ["Times Square"], y_series= [200])
     assert fig.data[0].type == 'bar'
 
-def test_get_fig_basic_empty_y_axis_bar(base_config):
-    fig = get_fig(base_config, x_series = ["Times Square"], y_series = None)
-    assert fig.data[0].type == 'bar'
+def test_get_fig_basic_empty_y_axis_hist(base_config):
+    fig = get_fig(replace(base_config, chart_type="hist"), x_series = ["Times Square"], y_series = None)
+    assert fig.data[0].type == 'histogram'
 
 def test_get_fig_wrong_type(base_config):
     with pytest.raises(TypeError):
