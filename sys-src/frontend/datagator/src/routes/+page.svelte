@@ -34,10 +34,26 @@
 
   function toggleLeftColumn() {
     showLeftColumn = !showLeftColumn;
+    getGridColSizes();
   }
 
   function toggleRightColumn() {
     showRightColumn = !showRightColumn;
+    getGridColSizes();
+  }
+
+  // change the grid column sizes based on which columns are currently collapsed/ open
+  let gridCols = $state('grid-cols-[2fr_3fr_2fr]') // default value
+  function getGridColSizes(){
+    if(showLeftColumn && showRightColumn) {
+      gridCols = 'grid-cols-[2fr_3fr_2fr]';
+    } else if(showLeftColumn && !showRightColumn) {
+      gridCols = 'grid-cols-[2fr_3fr_4rem]';
+    } else if(!showLeftColumn && showRightColumn) {
+      gridCols = 'grid-cols-[4rem_3fr_2fr]';
+    } else {
+      gridCols = 'grid-cols-[4rem_3fr_4rem]';
+    }
   }
 
   function handleClickOutside(e: MouseEvent) {
@@ -69,7 +85,7 @@
 
   async function sendMessage(message: string) {
     /**
-     * This function sends the user's message to /route_test and awaits the response.
+     * This function sends the user's message to /route and awaits the response.
      * Both the user's message and the orchestrator's response are saved in the chat history.
      * Auto scrolls to the newest message.
      */
@@ -160,17 +176,18 @@
 </script>
 
 
-<div class="grid grid-cols-[2fr_3fr_2fr] h-screen overflow-hidden">
+<div class="grid {gridCols} h-screen overflow-hidden">
   <!-- Tree view of data-->
   <!-- First list shows the tables available. Clicking on a table name opens a secondary list of columns in that table with their corresponding type and nullability. -->
-  <div class="h-full flex flex-col bg-[var(--bg_sidebar_color)] p-8 overflow-y-auto border-[var(--border_color)]">
+  <div class={showLeftColumn ? "h-full flex flex-col bg-[var(--bg_sidebar_color)] p-8 overflow-y-auto border-[var(--border_color)]" :
+  "h-full flex flex-col bg-[var(--bg_sidebar_color)] p-2 overflow-y-auto border-[var(--border_color)]"}>
+    <!-- collapse left column on button click -->
+    <div class={showLeftColumn ? "flex justify-end" : "flex justify-start"}>
+      <button class="cursor-pointer border-none bg-transparent p-0 overflow-hidden" onclick={() => toggleLeftColumn()}>
+        <img class="drop-shadow-[0px_1000px_0_var(--primary_color)] -translate-y-[1000px]" width="40" height="40" src={showLeftColumn ? "https://img.icons8.com/ios/50/open-pane.png" : "https://img.icons8.com/ios/50/close-pane.png"} alt={showLeftColumn ? "open-pane" : "close-pane"}/>
+      </button>
+    </div>
     <div class="flex-grow overflow-y-auto pr-1">
-      <!-- collapse left column on button click -->
-      <div class="flex justify-end">
-        <button class="cursor-pointer border-none bg-transparent p-0" onclick={() => toggleLeftColumn()}>
-          <img width="40" height="40" src={showLeftColumn ? "https://img.icons8.com/ios/50/open-pane.png" : "https://img.icons8.com/ios/50/close-pane.png"} alt={showLeftColumn ? "open-pane" : "close-pane"}/>
-        </button>
-      </div>
       {#if showLeftColumn}
         <h1 class="text-2xl text-(--primary_color) mb-4"><strong>Tables in Database:</strong></h1>
         <!-- Display Error message if the database has no connetion. -->
@@ -297,11 +314,12 @@
 
 
   <!-- Plot Column -->
-  <div class="h-full flex flex-col bg-[var(--bg_sidebar_color)] p-8 overflow-y-auto">
+  <div class={showRightColumn ? "h-full flex flex-col bg-[var(--bg_sidebar_color)] p-8 overflow-y-auto" :
+  "h-full flex flex-col bg-[var(--bg_sidebar_color)] p-2 overflow-y-auto"}>
     <!-- collapse right column on button click -->
-    <div class="flex justify-start">
-      <button class="cursor-pointer border-none bg-transparent p-0" onclick={() => toggleRightColumn()}>
-        <img width="40" height="40" src={showRightColumn ? "https://img.icons8.com/ios/50/close-pane.png" : "https://img.icons8.com/ios/50/open-pane.png"} alt={showRightColumn ? "open-pane" : "close-pane"}/>
+    <div class={showRightColumn ? "flex justify-start" : "flex justify-end"}>
+      <button class="cursor-pointer border-none bg-transparent p-0 overflow-hidden" onclick={() => toggleRightColumn()}>
+        <img class="drop-shadow-[0px_1000px_0_var(--primary_color)] -translate-y-[1000px]" width="40" height="40" src={showRightColumn ? "https://img.icons8.com/ios/50/close-pane.png" : "https://img.icons8.com/ios/50/open-pane.png"} alt={showRightColumn ? "open-pane" : "close-pane"}/>
       </button>
     </div>
     {#if showRightColumn}
