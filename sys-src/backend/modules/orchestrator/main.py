@@ -1,6 +1,8 @@
+import asyncio
 import json
 from logger_config import configure_logging
 import os
+import string
 from typing import Annotated, Any, Dict, List, TypedDict
 
 import uvicorn
@@ -122,6 +124,8 @@ async def fetch_tools() -> List[Dict[str, Any]]:
     DYNAMIC_TOOL_REGISTRY.update(local_registry_update)
     return tools
 
+logger.info("Initializing MCP tools")
+CACHED_TOOLS = asyncio.run(fetch_tools())
 
 async def execute_mcp_tool(tool_name: str, arguments: dict) -> str:
     """
@@ -166,8 +170,13 @@ async def execute_mcp_tool(tool_name: str, arguments: dict) -> str:
 
 nltk_stop_words = set(nltk.corpus.stopwords.words('english'))
 # add additional domain-specific stop words
-additional_stop_words = {'show', 'me', 'return', 'list', 'analyze', 'display', 'give', 'provide', 'fetch', 'retrieve', 'get', 'all', 'see', 'want', 'need'}
+additional_stop_words = {
+    'show', 'me', 'return', 'list', 'analyze',
+    'display', 'give', 'provide', 'fetch', 
+    'retrieve', 'get', 'all', 'see', 'want', 'need'
+}
 stop_words = nltk_stop_words.union(additional_stop_words)
+
 
 def _fuzzy_match(query_list: list[str], potential_matches: set[str]) -> bool:
     for query in query_list:
@@ -178,6 +187,7 @@ def _fuzzy_match(query_list: list[str], potential_matches: set[str]) -> bool:
                 return True
     return False
 
+
 def _match_table(table_name: str, columns: list[dict], question_words: set[str]) -> bool:
     column_names = {col["column"].lower() for col in columns}
     table_words = {table_name.lower()} | column_names
@@ -187,6 +197,7 @@ def _match_table(table_name: str, columns: list[dict], question_words: set[str])
         return True
     else:
         return _fuzzy_match(list(question_words), table_words)
+    
 
 def filter_schema(schema: dict, user_question: str) -> dict:
     """
@@ -199,13 +210,20 @@ def filter_schema(schema: dict, user_question: str) -> dict:
     Returns:
         dict: The filtered schema containing only relevant tables.
     """
-    # split user question and remove stop words
-    question_words = set(user_question.lower().split()) - stop_words
-    # also filter out numbers
+    # remove punctuation and convert to lowercase
+    question_cleaned = user_question.lower().translate(str.maketrans('', '', string.punctuation)).strip()
+    # split into words and remove stop words
+    question_words = set(question_cleaned.split()) - stop_words
+    # Also remove numbers
     question_words = {word for word in question_words if not word.isdigit()}
     # filter tables based on whether any of the question words appear in the table name or column names
-    matching_table_names = [table for table in schema if _match_table(table, schema[table], question_words)]
+    matching_table_names = [
+        table for table in schema
+        if _match_table(table, schema[table], question_words)
+    ]
+
     logger.info(f"Table matches: {matching_table_names}")
+
     if not matching_table_names:
         return schema
     else:
@@ -217,10 +235,17 @@ def filter_schema(schema: dict, user_question: str) -> dict:
             if "_id" in col["column"].lower()
         }
         # separate id roots by underscores (e.g. "dropoff_location" -> "dropoff", "location")
-        id_roots = {root_split for root in id_roots for root_split in root.split("_")}
+        id_roots = {
+            root_split
+            for root in id_roots
+            for root_split in root.split("_")
+        }
         remaining_tables = set(schema.keys()) - set(matching_table_names)
         # simply match id_roots to table names without fuzzy matching
-        matching_id_table_names = [table for table in remaining_tables if any(root in table.lower() for root in id_roots)]
+        matching_id_table_names = [
+            table for table in remaining_tables
+            if any(root in table.lower() for root in id_roots)
+        ]
         logger.info(f"ID table matches: {matching_id_table_names}")
         filtered_schema = {table: schema[table] for table in matching_table_names + matching_id_table_names}
         return filtered_schema
@@ -243,7 +268,7 @@ async def llm_node(state: AgentState) -> Dict[str, List[AIMessage]]:
         logger.warning("Approaching maximum number of iterations. Disabling tool calls and instructing LLM to conclude.")
         system_prompt = "WARNING: You have reached the maximum number of iterations and MUST come to a conclusion NOW. Use the available information to formulate a final answer."
     else:
-        raw_tools = await fetch_tools()
+        raw_tools = CACHED_TOOLS if CACHED_TOOLS else None
         if not raw_tools:
             logger.warning("No tools available for the LLM in this turn.")
         system_prompt = state["system_prompt"]
@@ -321,31 +346,29 @@ async def tool_execution_node(state: AgentState):
             continue
 
         mcp_result = await execute_mcp_tool(tool_name, arguments)
+        tool_message_content = mcp_result
 
         if tool_name == "get_schema":
             try:
                 schema = json.loads(mcp_result)
                 filtered_schema = filter_schema(schema, user_question)
-                mcp_result = json.dumps(filtered_schema, indent=2, ensure_ascii=False)
+                tool_message_content = json.dumps(filtered_schema, indent=2, ensure_ascii=False)
             except Exception as e:
                 logger.error(f"Failed to filter schema: {e}", exc_info=True)
+                tool_message_content = mcp_result
 
         elif tool_name == "create_chart":
             try:
                 chart_json = json.loads(mcp_result)
                 state_updates["plotly_json"] = chart_json
-                tool_message_content = "Chart created successfully and sent to frontend, return your final answer"
+                tool_message_content = "Chart created successfully and displayed in the chart panel, return your final answer"
             except Exception as e:
                 logger.error(f"Failed to parse chart JSON: {e}")
                 tool_message_content = f"Error: Failed to parse chart JSON: {str(e)}"
-        else:
-            tool_message_content = mcp_result
-
-
 
         tool_responses.append(
             ToolMessage(
-                content=mcp_result,
+                content=tool_message_content,
                 tool_call_id=tool_call_id,
                 name=tool_name
             )
