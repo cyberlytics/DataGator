@@ -244,7 +244,7 @@
             </div>
           {/if}
         </div>
-        <div class={msg.sender ==='user' ? 'flex justify-end mb-2 opacity-50' : 'flex justify-start mb-2 opacity-50'}>{msg.timestamp}</div>
+        <div class={msg.sender ==='user' ? 'flex justify-end mb-2 opacity-50 text-(--primary_color)' : 'flex justify-start mb-2 opacity-50 text-(--accent_color)'}>{msg.timestamp}</div>
       {/each}
       {#if isThinking}
         <div class="flex justify-start mt-2">
