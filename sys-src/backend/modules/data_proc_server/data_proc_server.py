@@ -6,9 +6,6 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 from modules.data_proc_server.utils.charts import ChartConfig, get_fig, validate_args
 
-REDIS_HOST = os.getenv("REDIS_HOST", "redis")
-redis_client = redis.Redis(host=REDIS_HOST, port=6379, decode_responses=True)
-
 mcp = FastMCP(
     "DataProcServer",
     transport_security=TransportSecuritySettings(
@@ -17,6 +14,17 @@ mcp = FastMCP(
     )
 )
 app = mcp.sse_app()
+
+REDIS_HOST = os.getenv("REDIS_HOST")
+REDIS_PORT = os.getenv("REDIS_PORT")
+REDIS_PASSWORD = os.getenv("REDIS_PASSWORD")
+
+redis_client = redis.Redis(
+    host=REDIS_HOST,
+    port=REDIS_PORT,
+    password=REDIS_PASSWORD,
+    decode_responses=True
+)
 
 
 @mcp.tool()

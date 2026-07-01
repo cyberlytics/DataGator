@@ -13,9 +13,6 @@ from mcp.server.transport_security import TransportSecuritySettings
 
 logger = configure_logging("sql-mcp-server")
 
-REDIS_HOST = os.getenv("REDIS_HOST", "redis")
-redis_client = redis.Redis(host=REDIS_HOST, port=6379, decode_responses=True)
-
 mcp = FastMCP(
     "SqlMcpServer",
     transport_security=TransportSecuritySettings(
@@ -33,6 +30,17 @@ DB_NAME = os.getenv("DB_NAME")
 DB_USER = os.getenv("DB_USER")
 DB_PASSWORD = os.getenv("DB_PASSWORD")
 DB_MAX_ROWS = 100
+
+REDIS_HOST = os.getenv("REDIS_HOST")
+REDIS_PORT = os.getenv("REDIS_PORT")
+REDIS_PASSWORD = os.getenv("REDIS_PASSWORD")
+
+redis_client = redis.Redis(
+    host=REDIS_HOST,
+    port=REDIS_PORT,
+    password=REDIS_PASSWORD,
+    decode_responses=True
+)
 
 
 def get_connection():
