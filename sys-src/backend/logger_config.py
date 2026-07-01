@@ -9,13 +9,13 @@ os.makedirs(LOG_DIR, exist_ok=True)
 
 
 def configure_logging(service: str, level: str = "INFO"):
-    logger.remove(0)
+    logger.remove()
     logger.add(
         sys.stderr,
         level=level,
         colorize=True,
         enqueue=True,
-        format="<green>{time:MMMM D, YYYY > HH:mm:ss}</green> |"
+        format="<green>{time:MMMM D, YYYY HH:mm:ss}</green> > |"
         " <level>{level: <8}</level> |"
         " <cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> -"
         " <level>{message}</level> |"
@@ -28,6 +28,6 @@ def configure_logging(service: str, level: str = "INFO"):
         rotation="10 MB",
         retention="7 days",
         enqueue=True,
-        format="{time:YYYY-MM-DD HH:mm:ss} | {level: } | {function}:{line} - {message}",
+        format="{time:YYYY-MM-DD HH:mm:ss} | {level: <8} | {function}:{line} - {message}",
     )
     return logger
