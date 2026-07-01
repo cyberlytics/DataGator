@@ -1,11 +1,10 @@
+import logging
 from typing import Any, Dict, Generator, List
 
 from langchain_core.messages import AIMessage, BaseMessage, SystemMessage
 from langchain_ollama import ChatOllama
 
-from logger_config import configure_logging
-
-logger = configure_logging("llm-handler")
+logger = logging.getLogger(__name__)
 
 
 class LLMHandler:
@@ -24,10 +23,7 @@ class LLMHandler:
         self.model = ChatOllama(model=model_name, temperature=temperature)
 
     def generate_response(
-        self,
-        messages: List[BaseMessage],
-        tools: List[Dict[str, Any]] = None,
-        system_prompt: str = None,
+        self, messages: List[BaseMessage], tools: List[Dict[str, Any]] = None, system_prompt: str = None
     ) -> AIMessage:
         """
         Generates a model response based on the native conversation history.
@@ -48,16 +44,11 @@ class LLMHandler:
             model_with_tools = self.model.bind_tools(tools) if tools else self.model
             return model_with_tools.invoke(formatted_messages)
         except Exception as e:
-            logger.error(
-                f"Error generating response from ChatOllama: {e}", exc_info=True
-            )
+            logger.error(f"Error generating response from ChatOllama: {e}", exc_info=True)
             raise e
 
     def _stream_response(
-        self,
-        messages: List[BaseMessage],
-        tools: List[Dict[str, Any]] = None,
-        system_prompt: str = None,
+        self, messages: List[BaseMessage], tools: List[Dict[str, Any]] = None, system_prompt: str = None
     ) -> Generator[str, None, None]:
         """
         Creates a generator object for native response streaming.
