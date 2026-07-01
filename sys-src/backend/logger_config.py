@@ -1,9 +1,14 @@
+import os
 import sys
 
 from loguru import logger
 
+# Log Ordner
+LOG_DIR = os.getenv("LOG_DIR", "/app/logs")
+os.makedirs(LOG_DIR, exist_ok=True)
 
-def configure_logging(level: str = "INFO"):
+
+def configure_logging(service: str, level: str = "INFO"):
     logger.remove(0)
     logger.add(
         sys.stderr,
@@ -16,7 +21,13 @@ def configure_logging(level: str = "INFO"):
         " <level>{message}</level> |"
         " {extra} ",
     )
+    # logs to file
+    logger.add(
+        f"{LOG_DIR}/{service}.log",
+        level=level,
+        rotation="10 MB",
+        retention="7 days",
+        enqueue=True,
+        format="{time:YYYY-MM-DD HH:mm:ss} | {level: } | {function}:{line} - {message}",
+    )
     return logger
-
-
-# if logs should be logged to file add below

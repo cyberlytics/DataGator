@@ -1,15 +1,18 @@
 import json
 import os
 import uuid
-import redis
 
 import psycopg2
 import psycopg2.extras
+import redis
 import uvicorn
 from dotenv import load_dotenv
-from loguru import logger
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
+
+from logger_config import configure_logging
+
+logger = configure_logging("mcp-sql-server")
 
 REDIS_HOST = os.getenv("REDIS_HOST", "redis")
 redis_client = redis.Redis(host=REDIS_HOST, port=6379, decode_responses=True)
@@ -94,7 +97,7 @@ def exec_query(sql: str) -> str:
             redis_client.set(
                 name=f"query_result:{query_result_id}",
                 value=json.dumps([dict(row) for row in result], default=str),
-                ex=300
+                ex=300,
             )
         except Exception as e:
             logger.error(f"Error occurred while storing query result in Redis: {e}")
@@ -107,14 +110,18 @@ def exec_query(sql: str) -> str:
             }
             return json.dumps(response, default=str)
         else:
-            logger.info(f"Query result too long, only a summary is returned.")
+            logger.info("Query result too long, only a summary is returned.")
             numeric_summary = {}
             object_summary = {}
             columns = list(result[0].keys())
             columns_typed = {col: type(result[0][col]).__name__ for col in columns}
             for col in columns:
-                numeric_values = [row[col] for row in result if isinstance(row[col], (int, float))]
-                object_values = [row[col] for row in result if isinstance(row[col], str)]
+                numeric_values = [
+                    row[col] for row in result if isinstance(row[col], (int, float))
+                ]
+                object_values = [
+                    row[col] for row in result if isinstance(row[col], str)
+                ]
                 if numeric_values:
                     numeric_summary[col] = {
                         "total": sum(numeric_values),
@@ -123,13 +130,11 @@ def exec_query(sql: str) -> str:
                         "avg": round(sum(numeric_values) / len(numeric_values), 2),
                     }
                 elif object_values:
-                    object_summary[col] = {
-                        "unique_values": len(set(object_values))
-                    }
+                    object_summary[col] = {"unique_values": len(set(object_values))}
                     if len(set(object_values)) < 10:
                         object_summary[col]["unique_values"] = set(object_values)
             response = {
-                "info": f"Query result too long. Only a summary is returned",
+                "info": "Query result too long. Only a summary is returned",
                 "query_result_id": query_result_id,
                 "data_summary": {
                     "columns": columns_typed,
@@ -137,7 +142,7 @@ def exec_query(sql: str) -> str:
                     "numeric_summary": numeric_summary,
                     "object_summary": object_summary,
                     "sample_rows": [result[:3]],
-                }
+                },
             }
             return json.dumps(response, default=str)
     except (Exception, psycopg2.DatabaseError) as e:
