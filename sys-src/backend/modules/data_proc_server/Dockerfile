@@ -8,7 +8,9 @@ COPY --from=ghcr.io/astral-sh/uv:0.6.6 /uv /uvx /bin/
 WORKDIR /app
 
 # (4)
-ADD backend /app
+COPY backend/pyproject.toml backend/uv.lock ./
+COPY backend/logger_config.py ./
+COPY backend/modules/data_proc_server ./modules/data_proc_server
 
 # (5)
 RUN rm -rf .venv && uv sync --package data_proc_server
