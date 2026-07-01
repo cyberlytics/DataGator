@@ -11,8 +11,10 @@ class ChartConfig:
     x_axis: str
     y_axis: Optional[str] = None
 
+
 supported_chart_types = {"bar", "line", "scatter", "hist"}
 unsupported_chart_types = {"pie", "heatmap"}
+
 
 def validate_args(config: ChartConfig) -> ChartConfig:
     """
@@ -28,7 +30,10 @@ def validate_args(config: ChartConfig) -> ChartConfig:
         ValueError: This means that a value is invalid and not fixable or missing.
     """
     correct_args = {}
-    args_to_validate = [field.name for field in fields(config) if field.name not in ["title", "data"]]
+    args_to_validate = [
+        field.name for field in fields(config)
+        if field.name not in ["title", "data"]
+    ]
     # we only make an if statement for chart_config, because everything else is a data column
     for arg in args_to_validate:
         if arg == "chart_type":
@@ -59,6 +64,7 @@ def validate_args(config: ChartConfig) -> ChartConfig:
 
     return correct_args
 
+
 def _get_correct_arg(llm_input:str, valid_args: set[str], invalid_args: set[str]) -> str | None:
     """
     Helper function to get the correct argument value.
@@ -84,6 +90,7 @@ def _get_correct_arg(llm_input:str, valid_args: set[str], invalid_args: set[str]
                 return best_match
     return None
 
+
 def get_fig(config: ChartConfig, x_series: list, y_series: list) -> go.Figure:
     """
     Selects the corresponding plotly class 
@@ -101,15 +108,21 @@ def get_fig(config: ChartConfig, x_series: list, y_series: list) -> go.Figure:
         case "bar":
             if y_series is None:
                 y_series = list(range(len(x_series)))
-            fig = go.Figure([go.Bar(x=x_series, y=y_series)],
-                        layout=go.Layout(xaxis=dict(type="category")))
+            fig = go.Figure(
+                data=[go.Bar(x=x_series, y=y_series)],
+                layout=go.Layout(xaxis=dict(type="category"))
+            )
         case "line":
-            fig = go.Figure([go.Scatter(x=x_series, y=y_series,
-                                    mode='lines')])
+            fig = go.Figure(
+                data=[go.Scatter(x=x_series, y=y_series, mode='lines')]
+            )
         case "scatter":
-            fig = go.Figure([go.Scatter(x=x_series, y=y_series,
-                                    mode='markers')])
+            fig = go.Figure(
+                data=[go.Scatter(x=x_series, y=y_series, mode='markers')]
+            )
         case "hist":
-            fig = go.Figure([go.Histogram(x=x_series)])
+            fig = go.Figure(
+                data=[go.Histogram(x=x_series)]
+            )
 
     return fig

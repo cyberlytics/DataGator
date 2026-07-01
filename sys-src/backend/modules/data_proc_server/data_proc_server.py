@@ -1,10 +1,13 @@
 import os
-import redis
 import json
+from typing import Optional
+
+import redis
 import uvicorn
-from logger_config import configure_logging
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
+
+from logger_config import configure_logging
 from modules.data_proc_server.utils.charts import ChartConfig, get_fig, validate_args
 
 logger = configure_logging("data-proc-server")
@@ -32,7 +35,7 @@ redis_client = redis.Redis(
 
 @mcp.tool()
 def create_chart(
-    chart_type: str, title: str, query_result_id: str, x_axis: str, y_axis: str | None = None,
+    chart_type: str, title: str, query_result_id: str, x_axis: str, y_axis: Optional[str] = None,
 ) -> str:
     """
     Generates an interactive plotly chart.
