@@ -53,7 +53,10 @@ def create_chart(
     )
     valid_config = validate_args(chart_config)
     x_series = [d[x_axis] for d in valid_config.data]
-    y_series = [d[y_axis] for d in valid_config.data]
+    if chart_type == "hist" and y_axis is None:
+        y_series = None
+    else:
+        y_series = [d[y_axis] for d in valid_config.data]
     fig = get_fig(valid_config, x_series, y_series)
     fig.update_layout(title=dict(text=title))
     return fig.to_json()
