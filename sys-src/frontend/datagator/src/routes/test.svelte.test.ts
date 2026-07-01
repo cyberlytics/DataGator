@@ -15,22 +15,32 @@ describe('Main +page.svelte', () => {
 
     afterEach(() => {
         cleanup();
-        vi.unstubAllGlobals();
-        vi.restoreAllMocks();
     });
 
-    it('should render without error', () => {
-        const { container } = render(Page);
-
-        expect(container).toBeDefined();
-        const textarea = container.querySelector('textarea');
-        expect(textarea).not.toBeNull();
+    it('should render the chat interface', () => {
+        render(Page);
+        expect(screen.getByPlaceholderText('Write a message...')).toBeInTheDocument();
     });
 
     it('should render the plot container without error and call the mocked plot', async () => {
+        // tests has to mock a response with chart data, other wise currentPlot never renders and test fails
+        const f = vi.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({ sender: 'orchestrator', 
+                text: '', 
+                chart: {
+                    data: [{ x: [1, 2, 3], y: [4, 5, 6],  type: 'bar' }],
+                    layout: { title: 'Test Plot' }
+                }
+            })
+        });
+        vi.stubGlobal('fetch', f);
         render(Page);
 
-        expect(screen.getByText('Plotly Plots')).toBeInTheDocument();
+        const textarea = screen.getByPlaceholderText('Write a message...');
+        await fireEvent.input(textarea, { target: { value: 'show me a chart' } });
+        const sendButton = screen.getByTestId('send-button');
+        await fireEvent.click(sendButton!);
 
         await waitFor(() => {
             expect(mockNewPlot).toHaveBeenCalled();
@@ -38,10 +48,17 @@ describe('Main +page.svelte', () => {
     });
 
     it('should check whether the thinking indicator appears and disappears at the correct time', async () => {
-        const { promise: fetchPromise, resolve: resolveFetch } = Promise.withResolvers<any>();
+        /*we have to make a manual promise so we can resolve it later. 
+        Until the promise is result, it stays pending so the thinking indicator can be checked
+        */ 
+        let resolveFetch: any;
+        const fetchPromise = new Promise(resolve => {
+            resolveFetch = resolve;
+        });
 
-        const fetchMock = vi.fn().mockReturnValue(fetchPromise);
-        vi.stubGlobal('fetch', fetchMock);
+        const f = vi.fn().mockReturnValue(fetchPromise);
+
+        vi.stubGlobal('fetch', f);
 
         render(Page);
 
@@ -49,8 +66,8 @@ describe('Main +page.svelte', () => {
 
         const textarea = screen.getByPlaceholderText('Write a message...');
         await fireEvent.input(textarea, { target: { value: 'Hello' } });
-        const sendButton = screen.getByText('➤');
-        await fireEvent.click(sendButton);
+        const sendButton = screen.getByTestId('send-button');
+        await fireEvent.click(sendButton!);
 
         expect(screen.getByText('DataGator is thinking...')).toBeInTheDocument();
 
@@ -59,45 +76,49 @@ describe('Main +page.svelte', () => {
             json: async () => ({ sender: 'orchestrator', text: 'Hi!' })
         });
 
+        // after the resolve the thinking indicator should disappear again!
+
         await waitFor(() => {
             expect(screen.queryByText('DataGator is thinking...')).not.toBeInTheDocument();
         });
     });
 
     it('should clear input field and invoke fetch when send button in input field is clicked', async () => {
-        const fetchMock = vi.fn().mockResolvedValue({
+        const f = vi.fn().mockResolvedValue({
             ok: true,
             json: async () => ({ sender: 'orchestrator', text: 'Response message' })
         });
-        vi.stubGlobal('fetch', fetchMock);
+        vi.stubGlobal('fetch', f);
 
         render(Page);
 
-        const textarea = screen.getByPlaceholderText('Write a message...') as HTMLTextAreaElement;
+        f.mockClear();
+
+        const textarea = screen.getByPlaceholderText('Write a message...');
         await fireEvent.input(textarea, { target: { value: 'Click test' } });
-        expect(textarea.value).toBe('Click test');
+        expect(textarea).toHaveValue('Click test');
 
-        const sendButton = screen.getByText('➤');
-        await fireEvent.click(sendButton);
+        const sendButton = screen.getByTestId('send-button');
+        await fireEvent.click(sendButton!);
 
-        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(f).toHaveBeenCalledTimes(1);
 
-        expect(textarea.value).toBe('');
+        expect(textarea).toHaveValue('');
     });
 
     it('should add both the user message and LLM response to the chat history', async () => {
-        const fetchMock = vi.fn().mockResolvedValue({
+        const f = vi.fn().mockResolvedValue({
             ok: true,
             json: async () => ({ sender: 'orchestrator', text: 'Hi, how can I help you?' })
         });
-        vi.stubGlobal('fetch', fetchMock);
+        vi.stubGlobal('fetch', f);
 
         render(Page);
 
         const textarea = screen.getByPlaceholderText('Write a message...');
         await fireEvent.input(textarea, { target: { value: 'User question' } });
-        const sendButton = screen.getByText('➤');
-        await fireEvent.click(sendButton);
+        const sendButton = screen.getByTestId('send-button');
+        await fireEvent.click(sendButton!);
 
         expect(screen.getByText('User question')).toBeInTheDocument();
 

@@ -7,12 +7,11 @@ import psycopg2
 import psycopg2.extras
 import uvicorn
 from dotenv import load_dotenv
-from loguru import logger
+from logger_config import configure_logging
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 
-REDIS_HOST = os.getenv("REDIS_HOST", "redis")
-redis_client = redis.Redis(host=REDIS_HOST, port=6379, decode_responses=True)
+logger = configure_logging("sql-mcp-server")
 
 mcp = FastMCP(
     "SqlMcpServer",
@@ -31,6 +30,17 @@ DB_NAME = os.getenv("DB_NAME")
 DB_USER = os.getenv("DB_USER")
 DB_PASSWORD = os.getenv("DB_PASSWORD")
 DB_MAX_ROWS = 100
+
+REDIS_HOST = os.getenv("REDIS_HOST")
+REDIS_PORT = os.getenv("REDIS_PORT")
+REDIS_PASSWORD = os.getenv("REDIS_PASSWORD")
+
+redis_client = redis.Redis(
+    host=REDIS_HOST,
+    port=REDIS_PORT,
+    password=REDIS_PASSWORD,
+    decode_responses=True
+)
 
 
 def get_connection():
@@ -111,7 +121,7 @@ def exec_query(sql: str) -> str:
             numeric_summary = {}
             object_summary = {}
             columns = list(result[0].keys())
-            columns_typed = {col: type(result[0][col]) for col in columns}
+            columns_typed = {col: type(result[0][col]).__name__ for col in columns}
             for col in columns:
                 numeric_values = [row[col] for row in result if isinstance(row[col], (int, float))]
                 object_values = [row[col] for row in result if isinstance(row[col], str)]
@@ -139,7 +149,7 @@ def exec_query(sql: str) -> str:
                     "sample_rows": [result[:3]],
                 }
             }
-            return json.dumps(response)
+            return json.dumps(response, default=str)
     except (Exception, psycopg2.DatabaseError) as e:
         logger.error(e)
         return str(e)

@@ -1,10 +1,10 @@
-import logging
+from logger_config import configure_logging
 from typing import Any, Dict, Generator, List
 
 from langchain_core.messages import AIMessage, BaseMessage, SystemMessage
 from langchain_ollama import ChatOllama
 
-logger = logging.getLogger(__name__)
+logger = configure_logging("llm-handler")
 
 
 class LLMHandler:
@@ -12,7 +12,7 @@ class LLMHandler:
     Abstraction layer for LLM interactions using LangChain's Ollama integration.
     """
 
-    def __init__(self, model_name: str = "qwen2.5:7b", temperature: float = 0.7):
+    def __init__(self, model_name: str = "qwen2.5:7b", temperature: float = 0.1):
         """
         Initializes the LLM Handler with native ChatOllama parameters.
 
