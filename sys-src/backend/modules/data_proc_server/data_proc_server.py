@@ -2,9 +2,12 @@ import os
 import redis
 import json
 import uvicorn
+from logger_config import configure_logging
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 from modules.data_proc_server.utils.charts import ChartConfig, get_fig, validate_args
+
+logger = configure_logging("data-proc-server")
 
 mcp = FastMCP(
     "DataProcServer",
@@ -44,27 +47,40 @@ def create_chart(
     Returns:
         str: Plotly json containing the chart info.
     """
-    data = redis_client.get(f"query_result:{query_result_id}")
-    if data is None:
-        raise ValueError(f"No data found for query_result_id: {query_result_id}")
-    elif isinstance(data, str):
-        data = json.loads(data)
-    elif isinstance(data, list):
-        data = data
+    logger.info(f"Creating chart with type: {chart_type}, title: {title}, query_result_id: {query_result_id}, x_axis: {x_axis}, y_axis: {y_axis}")
+
+    try:
+        data = redis_client.get(f"query_result:{query_result_id}")
+        if data is None:
+            logger.warning(f"No data found for query_result_id: {query_result_id}")
+            raise ValueError(f"No data found for query_result_id: {query_result_id}")
+        elif isinstance(data, str):
+            data = json.loads(data)
+        elif isinstance(data, list):
+            data = data
+        
+        logger.info(f"Validating arguments for chart: {title}")
+        chart_config = ChartConfig(
+            chart_type=chart_type.strip().lower(),
+            title=title,
+            x_axis=x_axis,
+            y_axis=y_axis,
+            data=data,
+        )
+
+        logger.info(f"Argument validation successful for chart: {title}")
+        valid_config = validate_args(chart_config)
+        x_series = [d[x_axis] for d in valid_config.data]
+        y_series = [d[y_axis] for d in valid_config.data]
+        fig = get_fig(valid_config, x_series, y_series)
+        fig.update_layout(title=dict(text=title))
+
+        logger.info(f"Chart generation successful for chart: {title}")
+        return fig.to_json()
     
-    chart_config = ChartConfig(
-        chart_type=chart_type.strip().lower(),
-        title=title,
-        x_axis=x_axis,
-        y_axis=y_axis,
-        data=data,
-    )
-    valid_config = validate_args(chart_config)
-    x_series = [d[x_axis] for d in valid_config.data]
-    y_series = [d[y_axis] for d in valid_config.data]
-    fig = get_fig(valid_config, x_series, y_series)
-    fig.update_layout(title=dict(text=title))
-    return fig.to_json()
+    except Exception as e:
+        logger.error(f"Chart generation failed for chart '{title}': {e}")
+        raise RuntimeError(f"Chart generation failed: {e}")
 
 
 if __name__ == "__main__":
