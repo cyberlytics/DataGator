@@ -51,8 +51,8 @@ def validate_args(config: ChartConfig) -> ChartConfig:
     missing = []
     if correct_args.x_axis is None:
         missing.append("x_axis")
-    # for barchart, y_axis can be None
-    if correct_args.chart_type not in ["bar", "hist"] and correct_args.y_axis is None:
+    # for histograms, y_axis can be None
+    if correct_args.chart_type not in ["hist"] and correct_args.y_axis is None:
         missing.append("y_axis")
     if missing:
         raise ValueError(f"Missing value for {missing}")
@@ -99,8 +99,6 @@ def get_fig(config: ChartConfig, x_series: list, y_series: list) -> go.Figure:
     """
     match config.chart_type:
         case "bar":
-            if y_series is None:
-                y_series = list(range(len(x_series)))
             fig = go.Figure([go.Bar(x=x_series, y=y_series)],
                         layout=go.Layout(xaxis=dict(type="category")))
         case "line":
