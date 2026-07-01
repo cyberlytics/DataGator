@@ -300,13 +300,14 @@
           if (e.key === 'Enter') {
             sendMessage(userinput);
             e.preventDefault();
-        }
+          }
         }}
+        disabled={isThinking}
         bind:value={userinput}
         class="flex-grow border-none bg-transparent text-xl text-[var(--primary_color)] focus:ring-0 placeholder:text-[var(--accent_color)]/70 resize-none max-h-32 overflow-y-auto outline-none py-1"
       ></textarea>
       
-      <button class="text-2xl text-[var(--primary_color)] cursor-pointer border-none bg-transparent p-0" data-testid="send-button" onclick={() => sendMessage(userinput)}>
+      <button class="text-2xl text-[var(--primary_color)] cursor-pointer border-none bg-transparent p-0" data-testid="send-button" onclick={() => sendMessage(userinput)} disabled={isThinking}>
         ➤
       </button>
     </div>
