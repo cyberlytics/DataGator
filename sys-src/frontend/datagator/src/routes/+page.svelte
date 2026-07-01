@@ -13,12 +13,12 @@
   }
 
   let plotDiv: HTMLElement | undefined = $state();
-  let currentPlot = $state<{data: any[], layout: any} | null>(null);
+  let currentPlot = $state<{data: any[], layout: any, config: any} | null>(null);
   $effect(() => {
     if (plotDiv && currentPlot) {
       const plot = currentPlot;
       import('plotly.js-dist-min').then((Plotly) => {
-        Plotly.newPlot(plotDiv!, plot.data as any, plot.layout as any)
+        Plotly.newPlot(plotDiv!, plot.data as any, plot.layout as any, plot.config as any);
       })
     }
   })
@@ -113,7 +113,8 @@
       if (result.chart && result.chart.data && result.chart.layout) {
         currentPlot = {
           data: result.chart.data,
-          layout: result.chart.layout
+          layout: result.chart.layout,
+          config: {"responsive": true}
         };
       } 
 
