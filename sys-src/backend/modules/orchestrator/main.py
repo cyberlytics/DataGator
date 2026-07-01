@@ -1,8 +1,8 @@
 import json
-import logging
 import os
 from typing import Annotated, Any, Dict, List, TypedDict
 
+import nltk
 import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,32 +12,29 @@ from langgraph.graph.message import add_messages
 from mcp import ClientSession
 from mcp.client.sse import sse_client
 from pydantic import BaseModel
-from rapidfuzz import process, fuzz
-import nltk
+from rapidfuzz import fuzz, process
+
+from logger_config import configure_logging
 
 from .llm_handler import LLMHandler
 
 # ------------------------- Logging Setup -------------------------
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
-logger = logging.getLogger("orchestrator")
+logger = configure_logging("orchestrator")
 
 # ------------------------- FastAPI Setup -------------------------
 
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"], # Svelte dev server
+    allow_origins=["http://localhost:5173"],  # Svelte dev server
     allow_methods=["*"],
     allow_headers=["*"],
 )
 llm_service = LLMHandler()
 
 # ------------------------- Classes and constants -------------------------
+
 
 class IncomingMessage(BaseModel):
     """
@@ -48,6 +45,7 @@ class IncomingMessage(BaseModel):
         text (str): The text content of the message.
         target (str): The requested target.
     """
+
     sender: str
     text: str
     target: str
@@ -79,11 +77,12 @@ class AgentState(TypedDict):
         user_question (str): The question asked by the user.
         messages (Annotated[list, add_messages]): The accumulated list of chat messages.
     """
+
     iteration: int
     system_prompt: str
     user_question: str
     messages: Annotated[list, add_messages]
-    plotly_json: dict | None = None  
+    plotly_json: dict | None = None
 
 
 # ------------------------- MCP Tools -------------------------
@@ -106,7 +105,9 @@ async def fetch_tools() -> List[Dict[str, Any]]:
                 async with ClientSession(read_stream, write_stream) as session:
                     await session.initialize()
                     mcp_response = await session.list_tools()
-                    logger.info(f"Available tools from '{server_id}': {[t.name for t in mcp_response.tools]}")
+                    logger.info(
+                        f"Available tools from '{server_id}': {[t.name for t in mcp_response.tools]}"
+                    )
                     for tool in mcp_response.tools:
                         local_registry_update[tool.name] = url
                         tools.append(
@@ -121,7 +122,10 @@ async def fetch_tools() -> List[Dict[str, Any]]:
                         )
             logger.info(f"Successfully registered tools from '{server_id}'")
         except Exception as exc:
-            logger.error(f"Failed to connect to MCP server '{server_id}' at {url}: {exc}", exc_info=True)
+            logger.error(
+                f"Failed to connect to MCP server '{server_id}' at {url}: {exc}",
+                exc_info=True,
+            )
             continue
 
     DYNAMIC_TOOL_REGISTRY.update(local_registry_update)
@@ -146,7 +150,9 @@ async def execute_mcp_tool(tool_name: str, arguments: dict) -> str:
         return f"Error: {error_msg}"
 
     try:
-        logger.info(f"Executing tool '{tool_name}' via MCP server at {url} with args: {arguments}")
+        logger.info(
+            f"Executing tool '{tool_name}' via MCP server at {url} with args: {arguments}"
+        )
         async with sse_client(url) as (read_stream, write_stream):
             async with ClientSession(read_stream, write_stream) as session:
                 await session.initialize()
@@ -158,7 +164,9 @@ async def execute_mcp_tool(tool_name: str, arguments: dict) -> str:
                         if hasattr(content, "text")
                     ]
                 )
-                logger.info(f"Successfully executed tool '{tool_name}'. Result: {text_response}")
+                logger.info(
+                    f"Successfully executed tool '{tool_name}'. Result: {text_response}"
+                )
                 return text_response
 
     except Exception as e:
@@ -169,10 +177,27 @@ async def execute_mcp_tool(tool_name: str, arguments: dict) -> str:
 
 # ------------------------- LangGraph -------------------------
 
-nltk_stop_words = set(nltk.corpus.stopwords.words('english'))
+nltk_stop_words = set(nltk.corpus.stopwords.words("english"))
 # add additional domain-specific stop words
-additional_stop_words = {'show', 'me', 'return', 'list', 'analyze', 'display', 'give', 'provide', 'fetch', 'retrieve', 'get', 'all', 'see', 'want', 'need'}
+additional_stop_words = {
+    "show",
+    "me",
+    "return",
+    "list",
+    "analyze",
+    "display",
+    "give",
+    "provide",
+    "fetch",
+    "retrieve",
+    "get",
+    "all",
+    "see",
+    "want",
+    "need",
+}
 stop_words = nltk_stop_words.union(additional_stop_words)
+
 
 def _fuzzy_match(query_list: list[str], potential_matches: set[str]) -> bool:
     for query in query_list:
@@ -183,24 +208,30 @@ def _fuzzy_match(query_list: list[str], potential_matches: set[str]) -> bool:
                 return True
     return False
 
-def _match_table(table_name: str, columns: list[dict], question_words: set[str]) -> bool:
+
+def _match_table(
+    table_name: str, columns: list[dict], question_words: set[str]
+) -> bool:
     column_names = {col["column"].lower() for col in columns}
     table_words = {table_name.lower()} | column_names
     if question_words.intersection(table_words):
         return True
-    elif any(word[:-1] in table_words or word + 's' in table_words for word in question_words):
+    elif any(
+        word[:-1] in table_words or word + "s" in table_words for word in question_words
+    ):
         return True
     else:
         return _fuzzy_match(list(question_words), table_words)
 
+
 def filter_schema(schema: dict, user_question: str) -> dict:
     """
     Filters the database schema to only include tables relevant to the user question.
-    
+
     Args:
         schema (dict): The full database schema.
         user_question (str): The user question.
-    
+
     Returns:
         dict: The filtered schema containing only relevant tables.
     """
@@ -209,7 +240,9 @@ def filter_schema(schema: dict, user_question: str) -> dict:
     # also filter out numbers
     question_words = {word for word in question_words if not word.isdigit()}
     # filter tables based on whether any of the question words appear in the table name or column names
-    matching_table_names = [table for table in schema if _match_table(table, schema[table], question_words)]
+    matching_table_names = [
+        table for table in schema if _match_table(table, schema[table], question_words)
+    ]
     logger.info(f"Table matches: {matching_table_names}")
     if not matching_table_names:
         return schema
@@ -225,11 +258,19 @@ def filter_schema(schema: dict, user_question: str) -> dict:
         id_roots = {root_split for root in id_roots for root_split in root.split("_")}
         remaining_tables = set(schema.keys()) - set(matching_table_names)
         # simply match id_roots to table names without fuzzy matching
-        matching_id_table_names = [table for table in remaining_tables if any(root in table.lower() for root in id_roots)]
+        matching_id_table_names = [
+            table
+            for table in remaining_tables
+            if any(root in table.lower() for root in id_roots)
+        ]
         logger.info(f"ID table matches: {matching_id_table_names}")
-        filtered_schema = {table: schema[table] for table in matching_table_names + matching_id_table_names}
+        filtered_schema = {
+            table: schema[table]
+            for table in matching_table_names + matching_id_table_names
+        }
         return filtered_schema
-    
+
+
 async def llm_node(state: AgentState) -> Dict[str, List[AIMessage]]:
     """
     LangGraph node that passes the current conversation state to the LLM.
@@ -245,7 +286,9 @@ async def llm_node(state: AgentState) -> Dict[str, List[AIMessage]]:
     current_iteration = state.get("iteration", 0)
     if current_iteration >= 5:
         raw_tools = None
-        logger.warning("Approaching maximum number of iterations. Disabling tool calls and instructing LLM to conclude.")
+        logger.warning(
+            "Approaching maximum number of iterations. Disabling tool calls and instructing LLM to conclude."
+        )
         system_prompt = "WARNING: You have reached the maximum number of iterations and MUST come to a conclusion NOW. Use the available information to formulate a final answer."
     else:
         raw_tools = await fetch_tools()
@@ -260,17 +303,17 @@ async def llm_node(state: AgentState) -> Dict[str, List[AIMessage]]:
 
     for i, msg in enumerate(all_messages):
         if isinstance(msg, ToolMessage) and i < len(all_messages) - 1:
-                if len(msg.content) > 1000:
-                    truncated_content = (
-                        f"{msg.content[:500]}...\n [Truncated by System]"
-                    )
-                    refined_messages.append(ToolMessage(
-                        content=truncated_content, 
+            if len(msg.content) > 1000:
+                truncated_content = f"{msg.content[:500]}...\n [Truncated by System]"
+                refined_messages.append(
+                    ToolMessage(
+                        content=truncated_content,
                         tool_call_id=msg.tool_call_id,
                         name=msg.name,
-                        id=msg.id
-                    ))
-                    continue
+                        id=msg.id,
+                    )
+                )
+                continue
         refined_messages.append(msg)
     final_messages = [system_message, user_question] + refined_messages
 
@@ -278,12 +321,13 @@ async def llm_node(state: AgentState) -> Dict[str, List[AIMessage]]:
     try:
         logger.info("Invoking LLM handler...")
         ai_message = llm_service.generate_response(
-            messages=final_messages,
-            tools=raw_tools if raw_tools else None
+            messages=final_messages, tools=raw_tools if raw_tools else None
         )
         return {"messages": [ai_message]}
     except Exception as e:
-        logger.error(f"Failed to generate response from LLM service: {e}", exc_info=True)
+        logger.error(
+            f"Failed to generate response from LLM service: {e}", exc_info=True
+        )
         raise RuntimeError(f"LLM service failure: {str(e)}")
 
 
@@ -346,19 +390,13 @@ async def tool_execution_node(state: AgentState):
         else:
             tool_message_content = mcp_result
 
-
-
         tool_responses.append(
-            ToolMessage(
-                content=mcp_result,
-                tool_call_id=tool_call_id,
-                name=tool_name
-            )
+            ToolMessage(content=mcp_result, tool_call_id=tool_call_id, name=tool_name)
         )
     return {
         "iteration": next_iteration,
         "messages": tool_responses,
-        "plotly_json": state_updates.get("plotly_json")
+        "plotly_json": state_updates.get("plotly_json"),
     }
 
 
@@ -434,13 +472,13 @@ async def route_message(message: IncomingMessage):
         HTTPException: If an error occurs during graph execution (500 status code).
     """
     logger.info(f"Received routing request from sender: '{message.sender}'")
-    
+
     initial_state = {
         "iteration": 0,
         "system_prompt": SYSTEM_PROMPT,
         "user_question": message.text,
         "messages": [],
-        "plotly_json": None
+        "plotly_json": None,
     }
 
     try:
@@ -450,11 +488,18 @@ async def route_message(message: IncomingMessage):
         chart_data = final_state.get("plotly_json")
 
         logger.info("Graph execution finished successfully.")
-        return {"sender": "orchestrator", "text": response_text, "target": "user", "chart": chart_data}
+        return {
+            "sender": "orchestrator",
+            "text": response_text,
+            "target": "user",
+            "chart": chart_data,
+        }
 
-    except Exception as e:
+    except Exception:
         logger.exception("An unexpected error occurred during graph execution loop")
-        raise HTTPException(status_code=500, detail="Internal agent orchestration error.")
+        raise HTTPException(
+            status_code=500, detail="Internal agent orchestration error."
+        )
 
 
 @app.post("/route_test")
@@ -473,16 +518,18 @@ async def route_message_test(message: IncomingMessage) -> Dict[str, str]:
     try:
         available_tools = await fetch_tools()
         tools_json_string = json.dumps(available_tools, indent=2, ensure_ascii=False)
-        
+
         return {
-            "sender": "orchestrator-test", 
-            "text": tools_json_string, 
-            "target": "user"
+            "sender": "orchestrator-test",
+            "text": tools_json_string,
+            "target": "user",
         }
 
-    except Exception as e:
+    except Exception:
         logger.exception("Failed to fetch tools inside the test endpoint")
-        raise HTTPException(status_code=500, detail="Failed to retrieve available tools.")
+        raise HTTPException(
+            status_code=500, detail="Failed to retrieve available tools."
+        )
 
 
 @app.get("/route_database")
@@ -503,9 +550,12 @@ async def route_fetch_database() -> Dict[str, List[Dict[str, Any]]]:
         database = json.loads(result)
         logger.info("Database schema successfully fetched.")
         return database
-    except Exception as e:
+    except Exception:
         logger.exception("Failed to fetch database schema")
-        raise HTTPException(status_code=500, detail="Failed to fetch database schema from sql mcp server.")
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to fetch database schema from sql mcp server.",
+        )
 
 
 # ------------------------- Main -------------------------

@@ -73,11 +73,14 @@ services:
       DATA_PROC_URL: "http://data-proc-server:8001"
       SQL_MCP_URL: "http://sql-mcp-server:8002"
       OLLAMA_HOST: "http://ollama:11434"
+      LOG_DIR: /app/logs
     ports:
       - "8000:8000"
     restart: unless-stopped
     networks:
       - datagator
+    volumes:
+      - ./logs:/app/logs 
 
   data-proc-server:
     container_name: data-proc-server
@@ -86,11 +89,14 @@ services:
       dockerfile: backend/modules/data_proc_server/Dockerfile
     environment:
       - REDIS_HOST=redis
+      - LOG_DIR=/app/logs
     ports:
       - "8001:8001"
     restart: unless-stopped
     networks:
       - datagator
+    volumes:
+      - ./logs:/app/logs 
 
   sql-mcp-server:
    container_name: sql-mcp-server
@@ -108,9 +114,12 @@ services:
      DB_PASSWORD: ${DB_PASSWORD}
      DB_MAX_ROWS: ${DB_MAX_ROWS}
      REDIS_HOST: redis
+     LOG_DIR: /app/logs
    ports:
      - "8002:8002"
    restart: unless-stopped
+   volumes:
+      - ./logs:/app/logs 
    networks:
      - datagator
 
