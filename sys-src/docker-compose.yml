@@ -41,6 +41,12 @@ services:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
     ports:
       - "5432:5432"
     networks:
@@ -58,15 +64,23 @@ services:
     build:
       context: .
       dockerfile: backend/modules/orchestrator/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
     environment:
       DATA_PROC_URL: "http://data-proc-server:8001"
       SQL_MCP_URL: "http://sql-mcp-server:8002"
       OLLAMA_HOST: "http://ollama:11434"
+      LOG_DIR: /app/logs
     ports:
       - "8000:8000"
     restart: unless-stopped
     networks:
       - datagator
+    volumes:
+      - ./logs:/app/logs 
 
   data-proc-server:
     container_name: data-proc-server
@@ -75,17 +89,23 @@ services:
       dockerfile: backend/modules/data_proc_server/Dockerfile
     environment:
       - REDIS_HOST=redis
+      - LOG_DIR=/app/logs
     ports:
       - "8001:8001"
     restart: unless-stopped
     networks:
       - datagator
+    volumes:
+      - ./logs:/app/logs 
 
   sql-mcp-server:
    container_name: sql-mcp-server
    build:
      context: .
      dockerfile: backend/modules/sql_mcp_server/Dockerfile
+   depends_on:
+     postgres:
+       condition: service_healthy
    environment:
      DB_HOST: ${DB_HOST}
      DB_PORT: 5432
@@ -94,9 +114,12 @@ services:
      DB_PASSWORD: ${DB_PASSWORD}
      DB_MAX_ROWS: ${DB_MAX_ROWS}
      REDIS_HOST: redis
+     LOG_DIR: /app/logs
    ports:
      - "8002:8002"
    restart: unless-stopped
+   volumes:
+      - ./logs:/app/logs 
    networks:
      - datagator
 

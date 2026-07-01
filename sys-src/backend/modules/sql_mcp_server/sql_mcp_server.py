@@ -7,9 +7,11 @@ import psycopg2
 import psycopg2.extras
 import uvicorn
 from dotenv import load_dotenv
-from loguru import logger
+from logger_config import configure_logging
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
+
+logger = configure_logging("sql-mcp-server")
 
 REDIS_HOST = os.getenv("REDIS_HOST", "redis")
 redis_client = redis.Redis(host=REDIS_HOST, port=6379, decode_responses=True)

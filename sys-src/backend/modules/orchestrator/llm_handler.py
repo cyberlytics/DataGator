@@ -1,10 +1,10 @@
-import logging
+from logger_config import configure_logging
 from typing import Any, Dict, Generator, List
 
 from langchain_core.messages import AIMessage, BaseMessage, SystemMessage
 from langchain_ollama import ChatOllama
 
-logger = logging.getLogger(__name__)
+logger = configure_logging("llm-handler")
 
 
 class LLMHandler:
