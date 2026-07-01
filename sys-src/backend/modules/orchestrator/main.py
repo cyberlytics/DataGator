@@ -1,5 +1,5 @@
 import json
-import logging
+from logger_config import configure_logging
 import os
 from typing import Annotated, Any, Dict, List, TypedDict
 
@@ -19,12 +19,7 @@ from .llm_handler import LLMHandler
 
 # ------------------------- Logging Setup -------------------------
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
-logger = logging.getLogger("orchestrator")
+logger = configure_logging("orchestrator")
 
 # ------------------------- FastAPI Setup -------------------------
 
