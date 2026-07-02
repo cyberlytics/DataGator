@@ -1,4 +1,3 @@
-import asyncio
 import json
 from logger_config import configure_logging
 import os
@@ -124,9 +123,6 @@ async def fetch_tools() -> List[Dict[str, Any]]:
     DYNAMIC_TOOL_REGISTRY.update(local_registry_update)
     return tools
 
-logger.info("Initializing MCP tools")
-CACHED_TOOLS = asyncio.run(fetch_tools())
-
 async def execute_mcp_tool(tool_name: str, arguments: dict) -> str:
     """
     Executes a specific tool on the target MCP server.
@@ -173,8 +169,13 @@ nltk_stop_words = set(nltk.corpus.stopwords.words('english'))
 additional_stop_words = {
     'show', 'me', 'return', 'list', 'analyze',
     'display', 'give', 'provide', 'fetch', 
-    'retrieve', 'get', 'all', 'see', 'want', 'need'
+    'retrieve', 'get', 'all', 'see', 'want', 'need',
+    'last', 'line', 'bar', 'chart', 'plot', 'graph', 'table', 'data',
+    'scatter', 'histogram', 'axis', 'xaxis', 'yaxis',
+    'most', 'all', 'best', 'top', 'bottom', 'highest', 'lowest',
+    'average', 'mean', 'median', 'sum', 'total', 'count',
 }
+
 stop_words = nltk_stop_words.union(additional_stop_words)
 
 
@@ -245,6 +246,11 @@ def filter_schema(schema: dict, user_question: str) -> dict:
         matching_id_table_names = [
             table for table in remaining_tables
             if any(root in table.lower() for root in id_roots)
+            or any(
+                root in col["column"].lower()
+                for col in schema[table]
+                for root in id_roots
+            )
         ]
         logger.info(f"ID table matches: {matching_id_table_names}")
         filtered_schema = {table: schema[table] for table in matching_table_names + matching_id_table_names}
@@ -268,9 +274,9 @@ async def llm_node(state: AgentState) -> Dict[str, List[AIMessage]]:
         logger.warning("Approaching maximum number of iterations. Disabling tool calls and instructing LLM to conclude.")
         system_prompt = "WARNING: You have reached the maximum number of iterations and MUST come to a conclusion NOW. Use the available information to formulate a final answer."
     else:
-        raw_tools = CACHED_TOOLS if CACHED_TOOLS else None
+        raw_tools = await fetch_tools()
         if not raw_tools:
-            logger.warning("No tools available for the LLM in this turn.")
+           logger.warning("No tools available for the LLM in this turn.")
         system_prompt = state["system_prompt"]
 
     system_message = SystemMessage(content=system_prompt)
