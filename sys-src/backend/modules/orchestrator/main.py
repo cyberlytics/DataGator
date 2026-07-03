@@ -228,7 +228,7 @@ def filter_schema(schema: dict, user_question: str) -> dict:
     if not matching_table_names:
         return schema
     else:
-        # also include tables with names that are similar to id_columns of matching tables
+        # include tables if their name or any column name matches id columns of matching tables
         id_roots = {
             col["column"].lower().replace("_id", "")
             for table in matching_table_names

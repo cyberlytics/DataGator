@@ -42,7 +42,7 @@ def create_chart(
 
     Args:
         chart_type (str): Available chart types: "bar", "line", "scatter", "hist".
-        title (str):  The title of the chart.
+        title (str): The title of the chart.
         query_result_id (str): The ID of the query result to visualize.
         x_axis (str): The column name of the data for the x-axis.
         y_axis (str): The column name of the data for the y-axis (None for histogram).
