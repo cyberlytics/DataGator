@@ -62,7 +62,6 @@ def create_chart(
         elif isinstance(data, list):
             data = data
         
-        logger.info(f"Validating arguments for chart: {title}")
         chart_config = ChartConfig(
             chart_type=chart_type.strip().lower(),
             title=title,
@@ -71,8 +70,10 @@ def create_chart(
             data=data,
         )
 
-        logger.info(f"Argument validation successful for chart: {title}")
+        logger.info(f"Validating arguments for chart: {title}")
         valid_config = validate_args(chart_config)
+        
+        logger.info(f"Argument validation successful for chart: {title}")
         x_series = [d[x_axis] for d in valid_config.data]
         if chart_type == "hist" and y_axis is None:
             y_series = None
